@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+{% block title %}Analysis Board{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/chessground.css') }}">
+<style>
+    #evalChart { height: 220px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- Left: AI suggestion + eval bar + board + controls (sized to fit the page) -->
+        <div class="col-xl-5">
+            <div id="aiMoveSuggestionBox" class="card panel-card ai-suggestion-card p-2 px-3 mb-2 d-none">
+                <div class="d-flex align-items-center gap-2">
+                    <i data-lucide="bot" class="text-primary"></i>
+                    <span id="aiMoveSuggestionText" class="small flex-grow-1"></span>
+                    <button id="btnRefreshAiSuggestion" class="btn btn-sm btn-outline-primary py-0 px-2" title="Refresh suggestion" aria-label="Refresh suggestion">
+                        <i data-lucide="rotate-cw" class="lucide-sm"></i>
+                    </button>
+                </div>
+            </div>
+            {% if current_user.is_authenticated %}
+            <div id="aiMoveSuggestionPrompt" class="text-center mb-2">
+                <button id="btnGetAiSuggestion" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center">
+                    <i data-lucide="sparkles" class="me-1"></i>What does AI suggest here?
+                </button>
+            </div>
+            {% endif %}
+
+            <div class="d-flex gap-3 justify-content-center align-items-stretch">
+                <div class="eval-bar-wrapper">
+                    <div id="evalBarWhite" class="eval-bar-white" style="height: 50%;"></div>
+                    <div id="evalBarLabel" class="eval-bar-label">0.00</div>
+                </div>
+                <div class="board-wrapper d-flex flex-column align-items-center">
+                    <!-- Nameplate Top -->
+                    <div id="playerTopNameplate" class="player-nameplate w-100 d-flex justify-content-between align-items-center px-3 py-1 mb-1 rounded small fw-bold" style="max-width: 100%;">
+                        <span class="d-flex align-items-center gap-2">
+                            <i data-lucide="user-round" class="text-secondary" style="width: 1rem; height: 1rem;"></i>
+                            <span id="playerTopName">Opponent (1500)</span>
+                        </span>
+                        <span id="playerTopStatus" class="badge bg-secondary"></span>
+                    </div>
+                    
+                    <div id="chessBoard" class="w-100"></div>
+
+                    <!-- Nameplate Bottom -->
+                    <div id="playerBottomNameplate" class="player-nameplate w-100 d-flex justify-content-between align-items-center px-3 py-1 mt-1 rounded small fw-bold" style="max-width: 100%;">
+                        <span class="d-flex align-items-center gap-2">
+                            <i data-lucide="user-round" class="text-success" style="width: 1rem; height: 1rem;"></i>
+                            <span id="playerBottomName">You (1500)</span>
+                        </span>
+                        <span id="playerBottomStatus" class="badge bg-secondary"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 board-controls">
+                <button id="btnGoStart" class="btn btn-outline-secondary" title="Go to start" aria-label="Go to start"><i data-lucide="skip-back"></i></button>
+                <button id="btnPrev" class="btn btn-outline-secondary" title="Previous move" aria-label="Previous move"><i data-lucide="chevron-left"></i></button>
+                <button id="btnNext" class="btn btn-outline-secondary" title="Next move" aria-label="Next move"><i data-lucide="chevron-right"></i></button>
+                <button id="btnGoEnd" class="btn btn-outline-secondary" title="Go to end" aria-label="Go to end"><i data-lucide="skip-forward"></i></button>
+                <button id="btnUndo" class="btn btn-outline-secondary" title="Undo" aria-label="Undo"><i data-lucide="undo-2"></i></button>
+                <button id="btnRedo" class="btn btn-outline-secondary" title="Redo" aria-label="Redo"><i data-lucide="redo-2"></i></button>
+                <button id="btnFlip" class="btn btn-outline-secondary" title="Flip board" aria-label="Flip board"><i data-lucide="rotate-cw"></i></button>
+                <button id="btnReset" class="btn btn-outline-danger" title="Reset board" aria-label="Reset board"><i data-lucide="rotate-ccw"></i></button>
+                <button id="btnCopyFen" class="btn btn-outline-secondary d-inline-flex align-items-center" title="Copy FEN"><i data-lucide="copy" class="me-1"></i> FEN</button>
+                <button id="btnExportPgn" class="btn btn-outline-secondary d-inline-flex align-items-center" title="Export PGN"><i data-lucide="download" class="me-1"></i> PGN</button>
+                <button id="btnSaveGame" class="btn btn-success d-inline-flex align-items-center" title="Save game"><i data-lucide="save" class="me-1"></i> Save</button>
+            </div>
+            <div class="text-center mt-2">
+                <span id="saveStatus" class="small"></span>
+            </div>
+
+            <div class="card panel-card p-3 mt-3">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="settings" class="me-1"></i>Board Settings</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Board Theme</label>
+                        <select id="boardThemeSelect" class="form-select form-select-sm">
+                            <option value="emerald-marble" {{ 'selected' if settings and settings.board_theme == 'emerald-marble' }}>Emerald &amp; Cream Marble (Luxury)</option>
+                            <option value="walnut" {{ 'selected' if not settings or settings.board_theme == 'walnut' }}>Walnut (Classic Wood)</option>
+                            <option value="classic-green" {{ 'selected' if settings and settings.board_theme == 'classic-green' }}>Classic Green</option>
+                            <option value="blue" {{ 'selected' if settings and settings.board_theme == 'blue' }}>Blue</option>
+                            <option value="slate" {{ 'selected' if settings and settings.board_theme == 'slate' }}>Slate</option>
+                            <option value="coral" {{ 'selected' if settings and settings.board_theme == 'coral' }}>Coral</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Piece Theme</label>
+                        <select id="pieceThemeSelect" class="form-select form-select-sm">
+                            <option value="classic" {{ 'selected' if not settings or settings.piece_theme == 'classic' }}>Luxury Marble 3D (Alabaster &amp; Emerald)</option>
+                            <option value="mono" {{ 'selected' if settings and settings.piece_theme == 'mono' }}>Monochrome</option>
+                            <option value="ocean" {{ 'selected' if settings and settings.piece_theme == 'ocean' }}>Ocean</option>
+                            <option value="forest" {{ 'selected' if settings and settings.piece_theme == 'forest' }}>Forest</option>
+                        </select>
+                    </div>
+                    <div class="col-6 d-flex align-items-center">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="autoAnalyzeToggle" {{ 'checked' if not settings or settings.auto_analyze }}>
+                            <label class="form-check-label small" for="autoAnalyzeToggle">Auto-Analyze</label>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Engine Depth</label>
+                        <input id="engineDepthInput" type="number" min="4" max="24" class="form-control form-control-sm" value="{{ settings.engine_depth if settings else 16 }}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: move list & side-by-side blunder analysis, right next to the board -->
+        <div class="col-xl-7">
+            <div id="bestMoveCallout" class="mb-3"></div>
+
+            <!-- Dedicated Side-by-Side Blunder Explanation & 6-Ply Variation Explorer Panel -->
+            <div id="blunderExplanationPanel" class="card panel-card p-3 mb-3 d-none blunder-side-panel border-secondary shadow">
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom border-secondary">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span id="blunderPanelBadge" class="badge bg-danger fs-6">Blunder ??</span>
+                        <h5 class="fw-bold mb-0 text-light" id="blunderPanelTitle">Why Was This a Blunder?</h5>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" id="btnCloseBlunderPanel" title="Close and return to standard move list" aria-label="Close panel">
+                        <i data-lucide="x" class="me-1"></i>Close
+                    </button>
+                </div>
+
+                <!-- Move Header & Engine Depth -->
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Turn Analysis</span>
+                        <div class="fs-5 fw-bold text-light" id="blunderPanelMoveLabel">Move —</div>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-secondary-subtle text-body small" id="blunderPanelCoachStatus">Stockfish Grounded</span>
+                        <div class="text-muted small mt-1 d-inline-flex align-items-center" id="blunderPanelEngineDepth"><i data-lucide="cpu" class="me-1"></i>Stockfish Depth 16</div>
+                    </div>
+                </div>
+
+                <!-- Side-by-Side Comparison Cards: Played Move vs Stockfish Recommendation -->
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border border-danger-subtle bg-danger-subtle bg-opacity-10 h-100">
+                            <div class="text-danger small fw-semibold text-uppercase mb-1 d-flex justify-content-between">
+                                <span class="d-inline-flex align-items-center"><i data-lucide="x" class="me-1"></i>Played Move</span>
+                                <span class="badge bg-danger text-light" id="blunderPanelCplLoss">— cp lost</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fs-4 fw-bold text-danger" id="blunderPanelPlayedMove">—</span>
+                                <span class="badge bg-danger fs-6" id="blunderPanelEvalAfter">—</span>
+                            </div>
+                            <div class="small text-muted mt-1" id="blunderPanelEvalBefore">Before move: —</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded border border-success-subtle bg-success-subtle bg-opacity-10 h-100">
+                            <div class="text-success small fw-semibold text-uppercase mb-1 d-flex justify-content-between">
+                                <span class="d-inline-flex align-items-center"><i data-lucide="check" class="me-1"></i>Stockfish Recommendation</span>
+                                <span class="badge bg-success-subtle text-success">Preserves Advantage</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fs-4 fw-bold text-success" id="blunderPanelBestMove">—</span>
+                                <span class="badge bg-success fs-6" id="blunderPanelBestEval">—</span>
+                            </div>
+                            <div class="small text-muted mt-1">Optimal engine alternative</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Six-Ply Alternative Variation Explorer -->
+                <div class="card p-3 mb-3 bg-dark-subtle border-secondary">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i data-lucide="git-branch" class="text-primary"></i>
+                            <span class="fw-semibold small text-uppercase">Alternative Variation (6 Plies)</span>
+                        </div>
+                        <span id="variationPlyBadge" class="badge bg-primary">Ply 0 / 6</span>
+                    </div>
+
+                    <div id="variationNotationBar" class="p-2 mb-2 rounded bg-body text-center font-monospace fw-bold text-light border">
+                        Click "Best Move" or "Next" to explore the engine's recommended continuation.
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="btn-group btn-group-sm">
+                            <button id="btnVarPlayed" class="btn btn-outline-danger d-inline-flex align-items-center" title="Show played move on board">
+                                <i data-lucide="eye" class="me-1"></i>Played Move
+                            </button>
+                            <button id="btnVarBest" class="btn btn-outline-success d-inline-flex align-items-center" title="Show recommended move on board">
+                                <i data-lucide="lightbulb" class="me-1"></i>Best Move
+                            </button>
+                        </div>
+
+                        <div class="btn-group btn-group-sm">
+                            <button id="btnVarPrev" class="btn btn-outline-secondary d-inline-flex align-items-center" title="Previous ply (half-move)">
+                                <i data-lucide="chevron-left" class="me-1"></i>Previous
+                            </button>
+                            <button id="btnVarNext" class="btn btn-primary d-inline-flex align-items-center" title="Next ply (half-move)">
+                                Next<i data-lucide="chevron-right" class="ms-1"></i>
+                            </button>
+                        </div>
+
+                        <div class="btn-group btn-group-sm">
+                            <button id="btnVarTryMove" class="btn btn-warning text-dark fw-bold d-inline-flex align-items-center" title="Practice the best move on the chessboard">
+                                <i data-lucide="swords" class="me-1"></i>Try Better Move
+                            </button>
+                            <button id="btnVarReset" class="btn btn-outline-secondary d-inline-flex align-items-center" title="Restore original game position">
+                                <i data-lucide="rotate-ccw" class="me-1"></i>Reset to Game
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="variationTrainingFeedback" class="small text-center pt-2 mt-2 border-top d-none"></div>
+                </div>
+
+                <!-- AI Coaching Explanation (4 points) -->
+                <div class="card p-3 border-secondary">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 text-light d-flex align-items-center"><i data-lucide="bot" class="text-primary me-2"></i>AI Coach Explanation</h6>
+                        <button id="btnRefreshBlunderExplanation" class="btn btn-sm btn-outline-primary py-0 px-2" title="Regenerate explanation" aria-label="Regenerate explanation">
+                            <i data-lucide="rotate-cw" class="lucide-sm"></i>
+                        </button>
+                    </div>
+                    <div id="blunderExplanationLoading" class="text-center py-3 d-none">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <span class="small text-muted ms-2">Consulting AI Coach...</span>
+                    </div>
+                    <div id="blunderExplanationText" class="small lh-base">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Standard Move List Card -->
+            <div class="card panel-card p-3 mb-3" id="moveListCard">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="list-ordered" class="me-1"></i>Move List</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <select id="playerSideSelect" class="form-select form-select-sm" style="width: auto;" title="Which side are you reviewing as?">
+                            <option value="white">Reviewing as White</option>
+                            <option value="black">Reviewing as Black</option>
+                        </select>
+                        <button id="btnRunGameReview" class="btn btn-sm btn-outline-success d-inline-flex align-items-center">
+                            <i data-lucide="sparkles" class="me-1"></i>Run Game Review
+                        </button>
+                        <button id="btnViewGameReport" class="btn btn-sm btn-outline-primary d-none align-items-center" title="View Game Performance Report">
+                            <i data-lucide="pie-chart" class="me-1"></i>Performance Report
+                        </button>
+                    </div>
+                </div>
+                <div id="reviewProgressWrapper" class="mb-2 d-none">
+                    <div class="progress" style="height: 6px;">
+                        <div id="reviewProgressBar" class="progress-bar bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <div id="reviewProgressLabel" class="small text-muted mt-1"></div>
+                </div>
+                <div id="aiCoachProgressWrapper" class="mb-2 p-2 rounded bg-dark border border-secondary d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small text-light fw-semibold d-inline-flex align-items-center">
+                            <i data-lucide="bot" class="text-primary me-1"></i><span id="aiCoachProgressLabel">AI Coach generating move commentary...</span>
+                        </span>
+                        <span id="aiCoachProgressCount" class="badge bg-secondary small">0 / 0</span>
+                    </div>
+                    <div class="progress" style="height: 4px;">
+                        <div id="aiCoachProgressBar" class="progress-bar bg-primary progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div id="moveListContainer" class="move-list"></div>
+            </div>
+
+            <div class="card panel-card p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="cpu" class="me-1"></i>Engine Analysis</h6>
+                    <span id="engineThinking" class="thinking-dots small text-muted d-none">
+                        thinking<span>.</span><span>.</span><span>.</span>
+                    </span>
+                </div>
+                <div id="engineLinesContainer"></div>
+            </div>
+
+            <div class="card panel-card p-3">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="book-open" class="me-1"></i>Opening</h6>
+                <div id="openingName" class="fw-semibold">Starting Position</div>
+                <div id="openingEco" class="text-muted small"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import from Chess.com: full width, below the board + move list -->
+    <div class="row g-4 mt-1">
+        <div class="col-12">
+            <div class="card panel-card p-3">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="crown" class="me-1"></i>Import from Chess.com</h6>
+                <p class="text-muted small mb-2">Enter a Chess.com username to pull their most recent public games and run a full Stockfish game review.</p>
+                <div class="input-group input-group-sm mb-2 chesscom-input-group">
+                    <span class="input-group-text">chess.com/member/</span>
+                    <input type="text" id="chesscomUsernameInput" class="form-control" placeholder="username">
+                    <button id="btnFetchChesscomGames" class="btn btn-primary d-inline-flex align-items-center">
+                        <i data-lucide="search" class="me-1"></i>Fetch Games
+                    </button>
+                </div>
+                <div id="chesscomStatus" class="small mb-2"></div>
+                <div id="chesscomGamesList" class="chesscom-games-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Everything else: evaluation graph, AI summary, position info, import/export -->
+    <div class="row g-4 mt-1">
+        <div class="col-xl-6">
+            <div class="card panel-card p-3 mb-3">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="line-chart" class="me-1"></i>Evaluation Graph</h6>
+                <canvas id="evalChart"></canvas>
+            </div>
+
+            {% if current_user.is_authenticated %}
+            <div class="card panel-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="message-square" class="me-1"></i>AI Game Summary</h6>
+                    <button id="btnAiSummarizeGame" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center">
+                        <i data-lucide="sparkles" class="me-1"></i>Get AI Summary
+                    </button>
+                </div>
+                <p class="text-muted small mb-2">Run a Game Review first, then get a plain-language recap of how the game went &mdash; powered by Stockfish's numbers, narrated by AI.</p>
+                <div id="aiSummaryStatus" class="small mb-2"></div>
+                <div id="aiSummaryOutput" class="small"></div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-xl-6">
+            <div class="card panel-card p-3 mb-3">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="info" class="me-1"></i>Position Information</h6>
+                <div class="row small">
+                    <div class="col-6 mb-2"><strong id="positionTurn">White to move</strong></div>
+                    <div class="col-6 mb-2"><span id="materialDiff" class="text-muted">Material is even</span></div>
+                    <div class="col-12 mb-2" id="positionFlags"></div>
+                    <div class="col-6"><span class="text-muted">Captured by White:</span> <span id="capturedByWhite">—</span></div>
+                    <div class="col-6"><span class="text-muted">Captured by Black:</span> <span id="capturedByBlack">—</span></div>
+                </div>
+            </div>
+
+            <div class="card panel-card p-3 collapse-panels">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="file-output" class="me-1"></i>Import / Export</h6>
+                <div class="mb-3">
+                    <label class="form-label small">Load FEN</label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="fenInput" class="form-control" placeholder="Paste a FEN string...">
+                        <button id="btnLoadFen" class="btn btn-outline-primary">Load</button>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Import PGN</label>
+                    <textarea id="pgnInput" class="form-control form-control-sm" rows="4" placeholder="Paste PGN text..."></textarea>
+                    <button id="btnLoadPgn" class="btn btn-outline-primary btn-sm mt-2">Import Game</button>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label small">Game Title</label>
+                    <input type="text" id="gameTitleInput" class="form-control form-control-sm" value="{{ game.title if game else 'Untitled Game' }}">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Modal: Live Game Performance Report -->
+<div class="modal fade" id="liveReportModal" tabindex="-1" aria-labelledby="liveReportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-secondary shadow-lg">
+            <div class="modal-header border-bottom border-secondary pb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i data-lucide="pie-chart" class="text-primary fs-5"></i>
+                    <h5 class="modal-title fw-bold mb-0" id="liveReportModalTitle">Game Performance Report</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3" id="liveReportModalBody">
+                <!-- Injected dynamically via analysis.js -->
+            </div>
+            <div class="modal-footer border-top border-secondary py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success btn-sm d-inline-flex align-items-center" id="btnLiveReportSaveAndOpen">
+                    <i data-lucide="save" class="me-1"></i>Save & View Full Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="boardConfig">
+{
+    "initialFen": {{ initial_fen | tojson }},
+    "gameId": {{ game.id | tojson if game else "null" }},
+    "gameMoves": [],
+    "boardTheme": {{ (settings.board_theme if settings else "walnut") | tojson }},
+    "pieceTheme": {{ (settings.piece_theme if settings else "classic") | tojson }},
+    "showCoordinates": {{ (settings.show_coordinates if settings else true) | tojson }},
+    "showLegalMoves": {{ (settings.show_legal_moves if settings else true) | tojson }},
+    "autoAnalyze": {{ (settings.auto_analyze if settings else true) | tojson }},
+    "engineDepth": {{ (settings.engine_depth if settings else 16) | tojson }},
+    "engineMultiPv": {{ (settings.engine_multipv if settings else 3) | tojson }}
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chess.min.js') }}"></script>
+<script>if (typeof Chess === 'undefined') { document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"><\\/script>'); }</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>if (typeof Chart === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js"><\\/script>'); }</script>
+<script src="{{ url_for('static', filename='vendor/chessground.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/pieces.js') }}"></script>
+<script src="{{ url_for('static', filename='js/board.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chesscom.js') }}"></script>
+{% endblock %}

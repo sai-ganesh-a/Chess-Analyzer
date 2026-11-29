@@ -1,0 +1,235 @@
+/* ==========================================================================
+   Luxury Marble & Emerald Board Theme (Matches Reference Asset Artwork)
+   ========================================================================== */
+
+/* --- Universal Board Frame (Beveled Mahogany Wood with Brass Pinstripe Inlay) --- */
+#chessBoard {
+    position: relative;
+    background-color: #2b1409;
+    border: 9px solid #220f06;
+    border-radius: 8px;
+    box-shadow: 
+        0 1.25rem 3.5rem rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(212, 175, 55, 0.35),
+        inset 0 0 12px rgba(0, 0, 0, 0.85);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Brass Perimeter Inlay Trim */
+#chessBoard::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 1.8px solid rgba(212, 175, 55, 0.65);
+    border-radius: 5px;
+    pointer-events: none;
+    box-shadow: 
+        0 0 6px rgba(212, 175, 55, 0.4),
+        inset 0 0 4px rgba(212, 175, 55, 0.3);
+    z-index: 10;
+}
+
+/* --- Emerald & Alabaster Cream Marble Board (Primary Luxury Theme) --- */
+#chessBoard[data-board-theme="emerald-marble"],
+#chessBoard[data-board-theme="classic-green"] {
+    background-color: #2b1409;
+    border: 9px solid #220f06;
+}
+
+#chessBoard[data-board-theme="emerald-marble"] .square.light,
+#chessBoard[data-board-theme="classic-green"] .square.light {
+    background-color: #f6eee2;
+    background-image: 
+        radial-gradient(ellipse at 25% 20%, rgba(255, 255, 255, 0.85) 0%, transparent 55%),
+        linear-gradient(135deg, #fbf7ee 0%, #ede0cf 45%, #e1ceb7 100%),
+        repeating-linear-gradient(42deg, rgba(195, 165, 130, 0.12) 0px, rgba(195, 165, 130, 0.12) 1px, transparent 1px, transparent 9px),
+        repeating-linear-gradient(-50deg, rgba(255, 255, 255, 0.35) 0px, rgba(255, 255, 255, 0.35) 2px, transparent 2px, transparent 12px);
+    box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.08);
+}
+
+#chessBoard[data-board-theme="emerald-marble"] .square.dark,
+#chessBoard[data-board-theme="classic-green"] .square.dark {
+    background-color: #173827;
+    background-image: 
+        radial-gradient(ellipse at 75% 25%, rgba(68, 150, 102, 0.45) 0%, transparent 65%),
+        linear-gradient(145deg, #204933 0%, #153524 50%, #0d2317 100%),
+        repeating-linear-gradient(55deg, rgba(255, 255, 255, 0.09) 0px, rgba(255, 255, 255, 0.09) 1px, transparent 1px, transparent 13px),
+        repeating-linear-gradient(-35deg, rgba(130, 215, 160, 0.12) 0px, rgba(130, 215, 160, 0.12) 1px, transparent 1px, transparent 8px);
+    box-shadow: inset 0 0 7px rgba(0, 0, 0, 0.35);
+}
+
+/* Polished Brass Coordinates */
+#chessBoard[data-board-theme="emerald-marble"] .square.light .coord-label,
+#chessBoard[data-board-theme="classic-green"] .square.light .coord-label {
+    color: #8b6832;
+    font-weight: 800;
+    opacity: 0.9;
+    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+#chessBoard[data-board-theme="emerald-marble"] .square.dark .coord-label,
+#chessBoard[data-board-theme="classic-green"] .square.dark .coord-label {
+    color: #dfba5b;
+    font-weight: 800;
+    opacity: 0.9;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* --- Authentic Walnut & Blonde Wood Board Theme --- */
+#chessBoard[data-board-theme="walnut"] {
+    background-color: #3e1f0a;
+    border: 9px solid #2b1407;
+}
+
+#chessBoard[data-board-theme="walnut"] .square.light {
+    background-color: #deb887;
+    background-image: 
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.04) 100%),
+        repeating-linear-gradient(0deg, rgba(160, 110, 60, 0.08) 0px, rgba(160, 110, 60, 0.08) 1px, transparent 1px, transparent 5px),
+        repeating-linear-gradient(90deg, rgba(255, 230, 180, 0.12) 0px, rgba(255, 230, 180, 0.12) 2px, transparent 2px, transparent 8px),
+        linear-gradient(135deg, #e5c396 0%, #d4a974 50%, #deb887 100%);
+    background-blend-mode: overlay, normal, normal, normal;
+}
+
+#chessBoard[data-board-theme="walnut"] .square.dark {
+    background-color: #7a461e;
+    background-image: 
+        linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.14) 100%),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px, transparent 1px, transparent 4px),
+        repeating-linear-gradient(90deg, rgba(200, 130, 70, 0.09) 0px, rgba(200, 130, 70, 0.09) 2px, transparent 2px, transparent 7px),
+        linear-gradient(135deg, #844f25 0%, #683914 50%, #7a461e 100%);
+    background-blend-mode: overlay, normal, normal, normal;
+}
+
+#chessBoard[data-board-theme="walnut"] .square.light .coord-label {
+    color: #7a461e;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+#chessBoard[data-board-theme="walnut"] .square.dark .coord-label {
+    color: #deb887;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
+/* Other color themes */
+#chessBoard[data-board-theme="blue"] .square.light { background-color: #dee3e6; }
+#chessBoard[data-board-theme="blue"] .square.dark  { background-color: #4b7399; }
+
+#chessBoard[data-board-theme="slate"] .square.light { background-color: #c9c9c9; }
+#chessBoard[data-board-theme="slate"] .square.dark  { background-color: #5b6470; }
+
+#chessBoard[data-board-theme="coral"] .square.light { background-color: #fbe3d6; }
+#chessBoard[data-board-theme="coral"] .square.dark  { background-color: #d9764f; }
+
+/* ==========================================================================
+   Holographic Tactical Visual Effects (Matches Reference Asset Artwork)
+   ========================================================================== */
+
+/* Selected square: Vibrant Glowing Blue Holographic Ring */
+.square.selected::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border: 3px solid #00d2ff !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle, rgba(0, 210, 255, 0.28) 0%, rgba(0, 180, 255, 0.06) 60%, transparent 80%) !important;
+    box-shadow: 
+        0 0 16px rgba(0, 210, 255, 0.85), 
+        inset 0 0 12px rgba(0, 210, 255, 0.55) !important;
+    z-index: 1;
+    pointer-events: none;
+    animation: holoRingPulse 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes holoRingPulse {
+    0% {
+        transform: scale(0.96);
+        box-shadow: 0 0 12px rgba(0, 210, 255, 0.7), inset 0 0 8px rgba(0, 210, 255, 0.4);
+    }
+    100% {
+        transform: scale(1.02);
+        box-shadow: 0 0 22px rgba(0, 225, 255, 0.95), inset 0 0 16px rgba(0, 225, 255, 0.65);
+    }
+}
+
+/* Legal Move Targets: Glowing Circular Cyan Ring matching reference asset */
+.square .legal-dot {
+    position: absolute;
+    width: 38%;
+    height: 38%;
+    border-radius: 50%;
+    border: 2.5px solid rgba(0, 215, 255, 0.92);
+    background: radial-gradient(circle, rgba(0, 215, 255, 0.45) 0%, rgba(0, 180, 255, 0.12) 65%, transparent 85%);
+    box-shadow: 
+        0 0 14px rgba(0, 210, 255, 0.8), 
+        inset 0 0 7px rgba(0, 210, 255, 0.5);
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* Capture Targets: Glowing Golden / Amber Starburst Target Ring matching reference asset */
+.square .legal-dot.capture {
+    width: 84%;
+    height: 84%;
+    border-radius: 50%;
+    border: 3.5px solid rgba(255, 195, 0, 0.95);
+    background: radial-gradient(circle, rgba(255, 200, 0, 0.3) 0%, rgba(255, 160, 0, 0.08) 65%, transparent 100%);
+    box-shadow: 
+        0 0 18px rgba(255, 200, 0, 0.85), 
+        inset 0 0 10px rgba(255, 200, 0, 0.55);
+    box-sizing: border-box;
+    z-index: 3;
+}
+
+/* Last move: Warm Golden Trail */
+.square.last-move::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(212, 175, 55, 0.26) !important;
+    box-shadow: inset 0 0 8px rgba(212, 175, 55, 0.45);
+}
+
+/* Special Move Quality Highlights for Blunder Mode */
+.square.blunder-square-played::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(224, 60, 60, 0.45) !important;
+    box-shadow: inset 0 0 10px #e03c3c, 0 0 10px rgba(224, 60, 60, 0.5);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.square.blunder-square-best::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: rgba(38, 194, 163, 0.45) !important;
+    box-shadow: inset 0 0 10px #26c2a3, 0 0 10px rgba(38, 194, 163, 0.5);
+    z-index: 1;
+    pointer-events: none;
+}
+
+/* --- Piece Themes --- */
+.piece[data-piece-theme="classic"],
+.piece[data-piece-theme="marble"] {
+    --piece-white-fill: #ffffff;
+    --piece-white-stroke: #967b5f;
+    --piece-black-fill: #286043;
+    --piece-black-stroke: #0d2116;
+}
+.piece[data-piece-theme="mono"]    { --piece-white-fill: #f0f0f0; --piece-white-stroke: #555555; --piece-black-fill: #3a3a3a; --piece-black-stroke: #111111; }
+.piece[data-piece-theme="ocean"]   { --piece-white-fill: #eaf6ff; --piece-white-stroke: #1c5d99; --piece-black-fill: #123b5e; --piece-black-stroke: #06192b; }
+.piece[data-piece-theme="forest"]  { --piece-white-fill: #f2f8ec; --piece-white-stroke: #2f5c2f; --piece-black-fill: #1f3d1f; --piece-black-stroke: #0d1f0d; }
+
+/* Light/Dark background styling */
+[data-bs-theme="dark"] body {
+    background: radial-gradient(circle at top, #1c1f26 0%, #14161b 60%);
+}
+
+[data-bs-theme="light"] body {
+    background: radial-gradient(circle at top, #f7f8fb 0%, #eceef3 60%);
+}

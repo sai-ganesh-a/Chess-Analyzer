@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Log In - ChessLab{% endblock %}
+
+{% block content %}
+<div class="landing-wrapper position-relative py-5">
+    <!-- Ambient glowing backdrop orbs -->
+    <div class="ambient-glow-wrapper">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+    </div>
+
+    <div class="container position-relative" style="max-width: 440px;">
+        <div class="glass-panel p-4 p-sm-5 mt-2 shadow-lg">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-3"
+                     style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); color: #818cf8;">
+                    <i data-lucide="crown" class="lucide-2xl"></i>
+                </div>
+                <h3 class="fw-bold mb-1">Welcome Back</h3>
+                <p class="text-muted small">Sign in to access your analyzed games and dashboard</p>
+            </div>
+
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.username.label(class="form-label small fw-semibold") }}
+                    {{ form.username(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50" + (" is-invalid" if form.username.errors else ""), placeholder="Username or Email", autocomplete="username") }}
+                    {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        {{ form.password.label(class="form-label small fw-semibold mb-0") }}
+                    </div>
+                    <div class="position-relative">
+                        {{ form.password(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50 pe-5" + (" is-invalid" if form.password.errors else ""), placeholder="••••••••", autocomplete="current-password", id="loginPasswordInput") }}
+                        <button type="button" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y text-decoration-none pe-3 py-0" id="toggleLoginPasswordBtn" title="Toggle password visibility" aria-label="Toggle password visibility">
+                            <i data-lucide="eye" id="toggleLoginPasswordIcon" style="width: 1.15em; height: 1.15em;"></i>
+                        </button>
+                    </div>
+                    {% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="form-check mb-4">
+                    {{ form.remember_me(class="form-check-input") }}
+                    {{ form.remember_me.label(class="form-check-label small text-muted") }}
+                </div>
+                <button type="submit" class="glass-btn-primary w-100 justify-content-center py-2 fs-6">
+                    <i data-lucide="log-in" class="me-2"></i>Sign In
+                </button>
+            </form>
+            <div class="text-center mt-4 pt-2 border-top border-secondary border-opacity-25">
+                <span class="text-muted small">Don't have an account?</span>
+                <a href="{{ url_for('auth.register') }}" class="small fw-semibold ms-1 text-decoration-none text-success">Sign up free</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const toggleBtn = document.getElementById("toggleLoginPasswordBtn");
+    const input = document.getElementById("loginPasswordInput");
+    const icon = document.getElementById("toggleLoginPasswordIcon");
+    if (toggleBtn && input && icon) {
+        toggleBtn.addEventListener("click", function() {
+            const isPassword = input.getAttribute("type") === "password";
+            input.setAttribute("type", isPassword ? "text" : "password");
+            icon.setAttribute("data-lucide", isPassword ? "eye-off" : "eye");
+            if (window.refreshLucideIcons) window.refreshLucideIcons();
+        });
+    }
+});
+</script>
+{% endblock %}

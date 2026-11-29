@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="{% if current_user.is_authenticated and current_user.settings %}{{ current_user.settings.theme }}{% else %}dark{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Chess Analysis{% endblock %} | ChessLab</title>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/tailwind.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}?v=20261114_ui" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/themes.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/motion.css') }}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg app-navbar sticky-top">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand fw-bold d-inline-flex align-items-center" href="{{ url_for('main.index') }}">
+            <i data-lucide="crown" class="me-2 text-success"></i>ChessLab
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMain">
+            <ul class="navbar-nav me-auto">
+                {% if current_user.is_authenticated %}
+                <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.analysis' %}active text-white fw-semibold{% endif %}" href="{{ url_for('main.analysis') }}">
+                        <i data-lucide="chart-no-axes-combined" class="me-1"></i>Analysis Board
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.dashboard' %}active text-white fw-semibold{% endif %}" href="{{ url_for('main.dashboard') }}">
+                        <i data-lucide="layout-dashboard" class="me-1"></i>Dashboard
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item me-2">
+                    <button id="themeToggleBtn" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center p-2" title="Toggle theme" aria-label="Toggle theme">
+                        <i data-lucide="sun-moon" id="themeIcon"></i>
+                    </button>
+                </li>
+                {% if current_user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-inline-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                        <i data-lucide="user-round" class="me-1"></i>{{ current_user.username }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-secondary border-opacity-25">
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" href="{{ url_for('main.dashboard') }}">
+                                <i data-lucide="layout-dashboard" class="me-2"></i>Dashboard
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center text-danger" href="{{ url_for('auth.logout') }}">
+                                <i data-lucide="log-out" class="me-2"></i>Log Out
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center" href="{{ url_for('auth.login') }}">
+                        <i data-lucide="log-in" class="me-1"></i>Log In
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn btn-primary btn-sm ms-2 d-inline-flex align-items-center" href="{{ url_for('auth.register') }}">
+                        <i data-lucide="user-plus" class="me-1"></i>Sign Up
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main>
+    <div class="container-fluid px-3 px-lg-4 mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'danger' else category }} alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                        <i data-lucide="{{ 'alert-triangle' if category == 'danger' else 'info' }}"></i>
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="app-footer text-center py-3 mt-4">
+    <small class="text-muted">ChessLab &mdash; an original, open-source-powered chess analysis tool. Not affiliated with any commercial chess platform.</small>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/lucide-init.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/motion.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/motion.js') }}"></script>
+<script>window.IS_AUTHENTICATED = {{ 'true' if current_user.is_authenticated else 'false' }};</script>
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

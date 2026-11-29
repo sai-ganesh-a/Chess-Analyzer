@@ -1,0 +1,27 @@
+{
+  "name": "chess_analysis_app",
+  "version": "1.0.0",
+  "description": "ChessLab is an original, open-source-powered chess analysis workspace built with Flask and Stockfish. It lets you import a PGN game or FEN position, get real-time engine evaluation with multiple principal variations, automatic move classification (Best, Blunder, Brilliant, ...), opening detection, and an evaluation graph — all in a self-hosted web app.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "build:css": "tailwindcss -i ./app/static/css/tailwind.src.css -o ./app/static/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./app/static/css/tailwind.src.css -o ./app/static/css/tailwind.css --watch"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "chess.js": "^0.10.3",
+    "tailwindcss": "^3.4.17"
+  },
+  "dependencies": {
+    "chessground": "^9.2.1",
+    "lucide": "^1.70.0",
+    "motion": "^14.10.1"
+  }
+}

@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}Home - Modern Chess Analysis & Player Insights{% endblock %}
+
+{% block content %}
+<div class="landing-wrapper position-relative">
+    <!-- Ambient glowing backdrop orbs -->
+    <div class="ambient-glow-wrapper">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+        <div class="ambient-orb ambient-orb-3"></div>
+    </div>
+
+    <!-- Hero Section (Clean & Balanced Typography Layout) -->
+    <div class="container hero-section py-5 position-relative">
+        <div class="row justify-content-center text-center py-lg-4">
+            <div class="col-lg-8 col-xl-7">
+                <div class="glass-pill mb-3 mx-auto">
+                    <span class="glass-pill-pulse"></span>
+                    <span>CHESS INTELLIGENCE &bull; POWERED BY STOCKFISH 16</span>
+                </div>
+                
+                <h1 class="display-4 fw-extrabold mb-3">
+                    Master the Moves <br>
+                    <span style="background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #34d399 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">You Missed.</span>
+                </h1>
+
+                <p class="lead text-muted mb-4 mx-auto" style="line-height: 1.65; max-width: 620px;">
+                    Stop wondering where the advantage slipped away. Connect your Chess.com account, 
+                    uncover hidden tactical blunders, and track your true win-probability accuracy across every phase of the board.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 justify-content-center align-items-center mb-4">
+                    {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main.dashboard') }}" class="glass-btn-primary">
+                        <i data-lucide="layout-dashboard" class="me-2"></i>Open Dashboard
+                    </a>
+                    <a href="{{ url_for('main.analysis') }}" class="glass-btn-secondary">
+                        <i data-lucide="chart-no-axes-combined" class="me-2"></i>Analysis Board
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="glass-btn-primary">
+                        <i data-lucide="user-plus" class="me-2"></i>Create Free Account
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="glass-btn-secondary">
+                        <i data-lucide="log-in" class="me-2"></i>Sign In
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 justify-content-center pt-2 text-muted small">
+                    <span class="d-flex align-items-center">
+                        <i data-lucide="check-circle-2" class="text-success me-2"></i>Direct Chess.com Sync
+                    </span>
+                    <span class="d-flex align-items-center">
+                        <i data-lucide="check-circle-2" class="text-success me-2"></i>No PGN Upload Friction
+                    </span>
+                    <span class="d-flex align-items-center">
+                        <i data-lucide="check-circle-2" class="text-success me-2"></i>100% Free &amp; Private
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Pillars / Bento Showcase -->
+    <div class="container py-5 position-relative">
+        <div class="text-center mb-5">
+            <span class="glass-pill mb-2">BUILT FOR REAL IMPROVEMENT</span>
+            <h2 class="fw-bold mt-2">Everything You Need to Climb the Rating Ladder</h2>
+            <p class="text-muted mx-auto" style="max-width: 600px;">
+                Engine analysis designed from the ground up for serious players. No fluff, no clutter &mdash; just clear, actionable diagnostics.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Bento Card 1 -->
+            <div class="col-md-4">
+                <div class="glass-card">
+                    <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 mb-4" 
+                         style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;">
+                        <i data-lucide="rotate-cw" class="lucide-2xl"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Automated Chess.com Sync</h4>
+                    <p class="text-muted mb-3" style="line-height: 1.6;">
+                        Connect your account during signup. We continuously fetch your games directly from Chess.com&rsquo;s official archives. No manual PGN downloads or copy-pasting required.
+                    </p>
+                    <div class="mt-auto pt-2 border-top border-secondary border-opacity-25 d-flex align-items-center justify-content-between text-muted small">
+                        <span>Archive Ingestion</span>
+                        <span class="text-success fw-semibold"><i data-lucide="zap" class="me-1"></i>One-Click Sync</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Card 2 -->
+            <div class="col-md-4">
+                <div class="glass-card">
+                    <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 mb-4" 
+                         style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); color: #818cf8;">
+                        <i data-lucide="cpu" class="lucide-2xl"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Stockfish 16 Intelligence</h4>
+                    <p class="text-muted mb-3" style="line-height: 1.6;">
+                        Evaluate positions with full engine precision. Our model translates centipawn evaluations into realistic winning probabilities to highlight Brilliant moves, blunders, and missed wins.
+                    </p>
+                    <div class="mt-auto pt-2 border-top border-secondary border-opacity-25 d-flex align-items-center justify-content-between text-muted small">
+                        <span>Engine Quality</span>
+                        <span class="text-primary fw-semibold"><i data-lucide="shield" class="me-1"></i>Multi-PV Depth</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Card 3 -->
+            <div class="col-md-4">
+                <div class="glass-card">
+                    <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-3 mb-4" 
+                         style="background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(14, 165, 233, 0.3); color: #38bdf8;">
+                        <i data-lucide="pie-chart" class="lucide-2xl"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Phase &amp; Repertoire Insights</h4>
+                    <p class="text-muted mb-3" style="line-height: 1.6;">
+                        Uncover whether you lose points in the opening, tactical middlegames, or technical endgames. Compare your performance as White versus Black to fortify your repertoire.
+                    </p>
+                    <div class="mt-auto pt-2 border-top border-secondary border-opacity-25 d-flex align-items-center justify-content-between text-muted small">
+                        <span>Player Analytics</span>
+                        <span class="text-info fw-semibold"><i data-lucide="trending-up" class="me-1"></i>Trend History</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Step Human Onboarding Flow -->
+    <div class="container py-5 position-relative">
+        <div class="glass-panel p-4 p-md-5">
+            <div class="row align-items-center mb-5">
+                <div class="col-lg-6 text-start">
+                    <span class="glass-pill mb-2">THREE SIMPLE STEPS</span>
+                    <h3 class="fw-bold mt-2">How It Works</h3>
+                    <p class="text-muted mb-0">From signup to actionable game feedback in less than two minutes.</p>
+                </div>
+                <div class="col-lg-6 text-lg-end mt-3 mt-lg-0">
+                    {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.register') }}" class="glass-btn-primary">
+                        <i data-lucide="play" class="me-2"></i>Get Started Free
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row g-4 text-start">
+                <div class="col-md-4">
+                    <div class="step-number mb-2">01</div>
+                    <h5 class="fw-bold">Sign Up &amp; Link Username</h5>
+                    <p class="text-muted small mb-0">
+                        Enter your Chess.com ID during registration. No passwords or tokens needed &mdash; we only use publicly accessible game archives.
+                    </p>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="step-number mb-2">02</div>
+                    <h5 class="fw-bold">Automatic Game Ingestion</h5>
+                    <p class="text-muted small mb-0">
+                        Our backend automatically connects to the official Chess.com API, detects your latest monthly archives, and stores them in your profile.
+                    </p>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="step-number mb-2">03</div>
+                    <h5 class="fw-bold">Analyze &amp; Improve</h5>
+                    <p class="text-muted small mb-0">
+                        View comprehensive accuracy trends, inspect key blunders move-by-move with Stockfish 16, and track your phase-by-phase rating progression.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final CTA Banner -->
+    <div class="container py-4 mb-4 position-relative">
+        <div class="glass-card text-center p-5 position-relative overflow-hidden" 
+             style="border: 1px solid rgba(99, 102, 241, 0.3); background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, rgba(18, 24, 38, 0.5) 100%);">
+            <h2 class="fw-bold mb-3">Ready to See Where Your Games Are Won and Lost?</h2>
+            <p class="text-muted mx-auto mb-4" style="max-width: 580px; font-size: 1.1rem;">
+                Join today, link your Chess.com account, and transform past blunders into future masteries with engine-grade accuracy.
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('main.dashboard') }}" class="glass-btn-primary">
+                    <i data-lucide="layout-dashboard" class="me-2"></i>Go to Your Dashboard
+                </a>
+                {% else %}
+                <a href="{{ url_for('auth.register') }}" class="glass-btn-primary">
+                    <i data-lucide="user-plus" class="me-2"></i>Create Free Account
+                </a>
+                <a href="{{ url_for('auth.login') }}" class="glass-btn-secondary">
+                    <i data-lucide="log-in" class="me-2"></i>Sign In to Existing Account
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

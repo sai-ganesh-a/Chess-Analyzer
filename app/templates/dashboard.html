@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% block title %}Player Accuracy Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+    .dash-metric-card {
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        background: #161b22;
+        padding: 1.25rem;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .dash-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+    .dash-metric-val {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    .filter-bar {
+        background: #161b22;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        padding: 0.85rem 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .chart-box {
+        position: relative;
+        height: 270px;
+        width: 100%;
+    }
+    .insight-card {
+        border-left: 4px solid #22c55e;
+        border-radius: 8px;
+        background: rgba(34, 197, 94, 0.06);
+        padding: 0.85rem 1.15rem;
+        margin-bottom: 0.75rem;
+    }
+    .insight-card.warning {
+        border-left-color: #f97316;
+        background: rgba(249, 115, 22, 0.06);
+    }
+    .insight-card.strength {
+        border-left-color: #22c55e;
+        background: rgba(34, 197, 94, 0.06);
+    }
+    #analyzedGamesTable tr td {
+        padding: 0.75rem 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.88rem;
+    }
+    #analyzedGamesTable thead th {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        padding: 0.75rem 0.85rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-2" id="dashboardRoot">
+    <!-- Top Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1 d-flex align-items-center"><i data-lucide="line-chart" class="text-primary me-2"></i>Player Accuracy Dashboard</h3>
+            <p class="text-muted small mb-0">Empirical chess performance, accuracy trends, and phase insights for <strong>{{ current_user.username }}</strong>.</p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if current_user.chess_com_username %}
+            <button id="btnHeaderSync" class="btn btn-outline-success btn-sm d-inline-flex align-items-center" title="Sync latest games from Chess.com">
+                <i data-lucide="rotate-cw" class="me-1"></i>Sync Chess.com
+            </button>
+            {% else %}
+            <button class="btn btn-outline-success btn-sm d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#changeChesscomModal">
+                <i data-lucide="link" class="me-1"></i>Connect Chess.com
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Chess.com Integration Section -->
+    <div class="card panel-card p-3 mb-4" style="background: #141a21; border: 1px solid rgba(34, 197, 94, 0.25);" id="chesscomIntegrationCard">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="p-2 rounded bg-success-subtle text-success">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2C9.5 2 7.5 4 7.5 6.5C7.5 7.9 8.2 9.1 9.2 9.9C8.3 10.9 7 12.8 7 15.5H17C17 12.8 15.7 10.9 14.8 9.9C15.8 9.1 16.5 7.9 16.5 6.5C16.5 4 14.5 2 12 2ZM6 18H18V20C18 21.1 17.1 22 16 22H8C6.9 22 6 21.1 6 20V18Z" fill="#81b64c"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h6 class="mb-0 fw-bold">Chess.com Synchronization</h6>
+                        <span id="chesscomUsernameBadge" class="badge bg-success-subtle text-success fw-semibold d-inline-flex align-items-center">
+                            <i data-lucide="at-sign" class="me-1"></i><span id="chesscomUserHandle">{{ current_user.chess_com_username or 'Not Connected' }}</span>
+                        </span>
+                    </div>
+                    <small class="text-muted" id="chesscomLastSyncText">
+                        {% if current_user.last_synced_at %}
+                            Last synced: {{ current_user.last_synced_at.strftime('%b %d, %Y at %H:%M') }} UTC
+                        {% else %}
+                            No games synced yet
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+
+            <!-- Sync & Edit Actions -->
+            <div class="d-flex align-items-center gap-2">
+                {% if current_user.chess_com_username %}
+                <button id="btnBatchAnalyzeChesscom" class="btn btn-sm btn-outline-success d-inline-flex align-items-center" title="Analyze recent games with Stockfish">
+                    <i data-lucide="sparkles" class="me-1"></i>Analyze Recent
+                </button>
+                <button id="btnSyncChesscom" class="btn btn-sm btn-success d-inline-flex align-items-center">
+                    <i data-lucide="rotate-cw" class="me-1"></i>Sync Games
+                </button>
+                <button id="btnOpenChangeUsernameModal" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#changeChesscomModal" title="Update Chess.com Username" aria-label="Update Chess.com Username">
+                    <i data-lucide="edit-3"></i>
+                </button>
+                {% else %}
+                <button class="btn btn-sm btn-success d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#changeChesscomModal">
+                    <i data-lucide="link" class="me-1"></i>Connect &amp; Import Games
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Chess.com Stats Grid -->
+        <div id="chesscomStatsRow" class="row g-2 text-center pt-2 border-top border-secondary-subtle">
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">Imported Games</div>
+                    <div class="fs-5 fw-bold text-light" id="ccTotalImported">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">White / Black</div>
+                    <div class="fs-5 fw-bold text-light" id="ccWhiteBlack">0 / 0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">Wins</div>
+                    <div class="fs-5 fw-bold text-success" id="ccWins">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">Losses</div>
+                    <div class="fs-5 fw-bold text-danger" id="ccLosses">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">Draws</div>
+                    <div class="fs-5 fw-bold text-warning" id="ccDraws">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="p-2 rounded bg-body">
+                    <div class="text-muted small">Win Rate</div>
+                    <div class="fs-5 fw-bold text-info" id="ccWinRate">0.0%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Games List from Chess.com with Analyze button on each game's side -->
+        <div id="chesscomRecentGamesContainer" class="mt-3 pt-3 border-top border-secondary-subtle">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <h6 class="mb-0 fw-bold small text-uppercase text-muted d-inline-flex align-items-center" style="letter-spacing: 0.5px;">
+                        <i data-lucide="history" class="text-success me-1"></i>Recent Chess.com Matches
+                    </h6>
+                    <span class="badge bg-secondary-subtle text-body small" id="ccRecentGamesBadge">0 games</span>
+                </div>
+                <small class="text-muted">Click <strong>Analyze</strong> on any game to review key moves &amp; blunders</small>
+            </div>
+
+            <div id="ccRecentGamesList" class="d-flex flex-column gap-2 mt-2">
+                <!-- Dynamically populated via JS with each game and its side Analyze button -->
+            </div>
+
+            <div id="ccNoGamesPlaceholder" class="text-center py-4 text-muted small d-none">
+                <i data-lucide="swords" class="lucide-2xl mb-2 text-secondary d-block mx-auto"></i>
+                No games synced yet. Click <strong>Sync Games</strong> to retrieve your latest Chess.com matches!
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Top Metric Cards (6 cards) -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Analyzed Games</span>
+                    <i data-lucide="layout-grid" class="text-primary"></i>
+                </div>
+                <div class="dash-metric-val text-light" id="cardTotalGames">—</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Eligible reviews</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card" style="border-top: 3px solid #22c55e !important;">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Avg Accuracy</span>
+                    <i data-lucide="target" class="text-success"></i>
+                </div>
+                <div class="dash-metric-val text-success" id="cardAvgAccuracy">—%</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Win-probability model</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card" style="border-top: 3px solid #eab308 !important;">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Best Accuracy</span>
+                    <i data-lucide="trophy" class="text-warning"></i>
+                </div>
+                <div class="dash-metric-val text-warning" id="cardBestAccuracy">—%</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Peak performance</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card" style="border-top: 3px solid #ef4444 !important;">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Total Blunders</span>
+                    <i data-lucide="zap" class="text-danger"></i>
+                </div>
+                <div class="dash-metric-val text-danger" id="cardTotalBlunders">—</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Major tactical swings</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card" style="border-top: 3px solid #f97316 !important;">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Total Mistakes</span>
+                    <i data-lucide="alert-triangle" class="text-warning"></i>
+                </div>
+                <div class="dash-metric-val" style="color: #f97316;" id="cardTotalMistakes">—</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Sub-optimal moves</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <div class="dash-metric-card" style="border-top: 3px solid #eab308 !important;">
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-1">
+                    <span>Inaccuracies</span>
+                    <i data-lucide="help-circle" class="text-warning"></i>
+                </div>
+                <div class="dash-metric-val" style="color: #eab308;" id="cardTotalInaccuracies">—</div>
+                <span class="text-muted" style="font-size: 0.75rem;">Slight position leaks</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Dashboard Filter Controls -->
+    <div class="filter-bar mb-4">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-auto">
+                <span class="small fw-semibold text-muted me-2 d-inline-flex align-items-center"><i data-lucide="filter" class="me-1"></i>Filters:</span>
+            </div>
+            <!-- Time Range -->
+            <div class="col-auto">
+                <div class="btn-group btn-group-sm" role="group" id="filterRangeGroup">
+                    <button type="button" class="btn btn-outline-secondary" data-range="7d">7 Days</button>
+                    <button type="button" class="btn btn-outline-secondary" data-range="30d">30 Days</button>
+                    <button type="button" class="btn btn-outline-secondary" data-range="90d">90 Days</button>
+                    <button type="button" class="btn btn-primary active" data-range="all">All Time</button>
+                </div>
+            </div>
+            <!-- Color Filter -->
+            <div class="col-auto">
+                <select id="filterColorSelect" class="form-select form-select-sm" style="width: auto;">
+                    <option value="all" selected>All Colors</option>
+                    <option value="white">As White</option>
+                    <option value="black">As Black</option>
+                </select>
+            </div>
+            <!-- Result Filter -->
+            <div class="col-auto">
+                <select id="filterResultSelect" class="form-select form-select-sm" style="width: auto;">
+                    <option value="all" selected>All Results</option>
+                    <option value="win">Wins Only</option>
+                    <option value="loss">Losses Only</option>
+                    <option value="draw">Draws Only</option>
+                </select>
+            </div>
+            <!-- Opening Filter Input -->
+            <div class="col">
+                <input type="text" id="filterOpeningInput" class="form-control form-control-sm" placeholder="Filter opening (e.g. Sicilian, E4, French)...">
+            </div>
+            <!-- Reset Button -->
+            <div class="col-auto">
+                <button id="btnResetFilters" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" title="Clear all filters" aria-label="Reset filters">
+                    <i data-lucide="x" class="me-1"></i>Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unanalyzed Games Banner -->
+    <div id="noAnalysisBanner" class="alert alert-info border-info-subtle d-none mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center">
+            <i data-lucide="info" class="me-2 text-info fs-5"></i>
+            <span id="noAnalysisText">You have saved games that have not been analyzed yet. Run a Stockfish Game Review to unlock accuracy trends, phase breakdowns, and move distributions.</span>
+        </div>
+        <a href="{{ url_for('main.analysis') }}" class="btn btn-sm btn-info text-dark fw-bold d-inline-flex align-items-center">
+            <i data-lucide="chart-no-axes-combined" class="me-1"></i>Open Analysis Board
+        </a>
+    </div>
+
+    <!-- 3. Accuracy Trend & Phase Comparison Charts -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card panel-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <div>
+                        <h6 class="mb-0 d-flex align-items-center"><i data-lucide="trending-up" class="text-primary me-2"></i>Accuracy Trend Over Time</h6>
+                        <small class="text-muted">Click any data point to open its Game Performance Report</small>
+                    </div>
+                </div>
+                <div id="trendChartContainer" class="chart-box">
+                    <canvas id="trendChart"></canvas>
+                </div>
+                <div id="trendChartEmptyState" class="text-center py-5 d-none text-muted">
+                    <i data-lucide="line-chart" class="lucide-2xl mb-2 text-secondary"></i>
+                    <p class="mb-0 small" id="trendEmptyText">No analyzed games match the current filters.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card panel-card p-3 h-100">
+                <h6 class="mb-1 d-flex align-items-center"><i data-lucide="layers" class="text-primary me-2"></i>Performance by Phase</h6>
+                <small class="text-muted d-block mb-3">Accuracy % with analyzed moves sample size</small>
+                <div class="chart-box" style="height: 200px;">
+                    <canvas id="dashboardPhaseChart"></canvas>
+                </div>
+                <div class="row g-2 mt-2 pt-2 border-top text-center" id="phaseSamplesContainer">
+                    <div class="col-4">
+                        <div class="small text-muted">Opening</div>
+                        <div class="fw-bold" id="sampleOpeningMoves">0 plies</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Middlegame</div>
+                        <div class="fw-bold" id="sampleMiddlegameMoves">0 plies</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="small text-muted">Endgame</div>
+                        <div class="fw-bold" id="sampleEndgameMoves">0 plies</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Move Classification Breakdown & Color Comparison -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card panel-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="bar-chart-2" class="text-primary me-2"></i>Move Classification Distribution</h6>
+                    <span class="text-muted small">Quality of moves played</span>
+                </div>
+                <div class="chart-box" style="height: 220px;">
+                    <canvas id="classificationsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card panel-card p-3 h-100">
+                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="scale" class="text-primary me-2"></i>White vs Black Performance</h6>
+                <div class="p-3 border rounded mb-3 bg-dark-subtle">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="d-inline-flex align-items-center"><i data-lucide="circle" class="text-light me-1" style="width:0.75rem; height:0.75rem;"></i>Playing as White</span>
+                        <strong class="fs-5 text-light" id="whiteAccuracyVal">—%</strong>
+                    </div>
+                    <div class="small text-muted" id="whiteGamesCount">0 games recorded</div>
+                </div>
+                <div class="p-3 border rounded bg-dark-subtle">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="d-inline-flex align-items-center"><i data-lucide="circle-dot" class="text-secondary me-1" style="width:0.75rem; height:0.75rem;"></i>Playing as Black</span>
+                        <strong class="fs-5 text-light" id="blackAccuracyVal">—%</strong>
+                    </div>
+                    <div class="small text-muted" id="blackGamesCount">0 games recorded</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Improvement Insights & AI Pattern Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card panel-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="lightbulb" class="text-warning me-2"></i>Empirical Improvement Insights</h6>
+                    <span class="badge bg-secondary-subtle text-body small">Deterministic Data</span>
+                </div>
+                <p class="text-muted small mb-3">Key patterns identified from your real analyzed game history.</p>
+                <div id="insightsContainer">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card panel-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 d-flex align-items-center"><i data-lucide="brain" class="text-primary me-2"></i>AI Cross-Game Pattern Summary</h6>
+                    <button id="btnFetchAiPatterns" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center">
+                        <i data-lucide="sparkles" class="me-1"></i>Analyze Patterns
+                    </button>
+                </div>
+                <p class="text-muted small mb-2">
+                    Synthesizes recurring tendencies across your saved reviews into actionable coaching tips.
+                </p>
+                <div id="aiPatternStatus" class="small mb-2"></div>
+                <div id="aiPatternOutput" class="small lh-base">
+                    <span class="text-muted">Click "Analyze Patterns" to run AI synthesis across your saved games.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Filtered Analyzed Games Table -->
+    <div class="card panel-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0 d-flex align-items-center"><i data-lucide="list-checks" class="text-primary me-2"></i>Saved & Analyzed Games History</h6>
+            <span class="badge bg-secondary" id="tableGamesCountBadge">0 Games</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="analyzedGamesTable">
+                <thead>
+                    <tr class="text-muted small">
+                        <th>Date</th>
+                        <th>Matchup</th>
+                        <th>Opponent</th>
+                        <th>Color</th>
+                        <th>Opening</th>
+                        <th>Result</th>
+                        <th>Analysis Status</th>
+                        <th>Accuracy</th>
+                        <th>Blunders</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="analyzedGamesTableBody">
+                    <!-- Populated dynamically -->
+                </tbody>
+            </table>
+        </div>
+        <div id="gamesTableEmptyState" class="text-center py-4 d-none text-muted">
+            <i data-lucide="swords" class="lucide-2xl mb-2 text-secondary mx-auto d-block"></i>
+            <p class="mb-0 small" id="gamesEmptyText">No saved games found matching your filters.</p>
+        </div>
+    </div>
+
+    <!-- Secondary Collapsible: Favorite Positions & Preferences -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card panel-card p-3">
+                <h6 class="mb-3 d-flex align-items-center"><i data-lucide="star" class="text-warning me-2"></i>Favorite Positions</h6>
+                {% if favorites %}
+                    {% for fav in favorites %}
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom favorite-row">
+                        <div>
+                            <div class="fw-semibold small">{{ fav.label }}</div>
+                            {% if fav.fen %}<div class="text-muted small text-truncate" style="max-width: 280px;">{{ fav.fen }}</div>{% endif %}
+                        </div>
+                        <div class="d-flex gap-1">
+                            {% if fav.fen %}
+                            <a class="btn btn-sm btn-outline-primary d-inline-flex align-items-center p-2" href="{{ url_for('main.analysis', fen=fav.fen) }}" title="Open analysis" aria-label="Open analysis">
+                                <i data-lucide="search"></i>
+                            </a>
+                            {% endif %}
+                            <button class="btn btn-sm btn-outline-danger btn-remove-favorite d-inline-flex align-items-center p-2" data-favorite-id="{{ fav.id }}" title="Delete favorite" aria-label="Delete favorite">
+                                <i data-lucide="trash-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small mb-0">No favorite positions saved yet.</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card panel-card p-3">
+                <h6 class="mb-3 d-flex align-items-center"><i data-lucide="sliders-horizontal" class="text-primary me-2"></i>Analysis Preferences</h6>
+                <ul class="list-unstyled mb-0 small text-muted">
+                    <li class="mb-1"><strong>Theme:</strong> {{ settings.theme|capitalize }}</li>
+                    <li class="mb-1"><strong>Board Theme:</strong> {{ settings.board_theme|replace('-', ' ')|capitalize }}</li>
+                    <li class="mb-1"><strong>Pieces:</strong> {{ settings.piece_theme|capitalize }}</li>
+                    <li class="mb-1"><strong>Engine Depth:</strong> {{ settings.engine_depth }}</li>
+                    <li><strong>Auto-Analyze on Move:</strong> {{ 'On' if settings.auto_analyze else 'Off' }}</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Connecting / Changing Chess.com Username -->
+    <div class="modal fade" id="changeChesscomModal" tabindex="-1" aria-labelledby="changeChesscomModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content panel-card bg-body">
+                <div class="modal-header border-secondary-subtle">
+                    <h5 class="modal-title d-flex align-items-center" id="changeChesscomModalLabel">
+                        <i data-lucide="crown" class="text-success me-2"></i>Chess.com Integration
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Connect your public Chess.com username to automatically synchronize and import your played games for Stockfish accuracy and blunder analysis.
+                    </p>
+                    <div class="mb-3">
+                        <label for="modalChesscomInput" class="form-label small fw-semibold">Chess.com Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i data-lucide="at-sign" class="text-muted"></i></span>
+                            <input type="text" id="modalChesscomInput" class="form-control" placeholder="Enter Chess.com username" value="{{ current_user.chess_com_username or '' }}">
+                        </div>
+                        <div class="form-text small">Your username is public and used solely to fetch game archives.</div>
+                    </div>
+                    <div id="modalStatusAlert" class="alert d-none py-2 small mb-0"></div>
+                </div>
+                <div class="modal-footer border-secondary-subtle">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="btnSaveAndSyncModal" class="btn btn-success btn-sm d-inline-flex align-items-center">
+                        <i data-lucide="rotate-cw" class="me-1"></i>Save &amp; Sync Games
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>if (typeof Chart === 'undefined') { document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js"><\\/script>'); }</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=20261114_ui"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}

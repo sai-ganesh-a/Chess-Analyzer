@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Create Account - ChessLab{% endblock %}
+
+{% block content %}
+<div class="landing-wrapper position-relative py-5">
+    <!-- Ambient glowing backdrop orbs -->
+    <div class="ambient-glow-wrapper">
+        <div class="ambient-orb ambient-orb-1"></div>
+        <div class="ambient-orb ambient-orb-2"></div>
+        <div class="ambient-orb ambient-orb-3"></div>
+    </div>
+
+    <div class="container position-relative" style="max-width: 480px;">
+        <div class="glass-panel p-4 p-sm-5 mt-2 shadow-lg">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-3"
+                     style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399;">
+                    <i data-lucide="user-plus" class="lucide-2xl"></i>
+                </div>
+                <h3 class="fw-bold mb-1">Create Your Account</h3>
+                <p class="text-muted small">Start analyzing your games with Stockfish 16 &amp; Chess.com sync</p>
+            </div>
+
+            <form method="POST" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.username.label(class="form-label small fw-semibold") }}
+                    {{ form.username(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50" + (" is-invalid" if form.username.errors else ""), placeholder="Choose a username", autocomplete="username") }}
+                    {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.email.label(class="form-label small fw-semibold") }}
+                    {{ form.email(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50" + (" is-invalid" if form.email.errors else ""), placeholder="you@example.com", autocomplete="email") }}
+                    {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="chess_com_username" class="form-label small fw-semibold mb-0 d-inline-flex align-items-center">
+                            <i data-lucide="crown" class="text-success me-1"></i>Chess.com Username
+                        </label>
+                        <span class="badge bg-secondary-subtle text-secondary-emphasis" style="font-size: 0.72rem;">Optional</span>
+                    </div>
+                    <div class="input-group">
+                        <span class="input-group-text bg-black bg-opacity-50 border-secondary border-opacity-50">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="me-1" aria-hidden="true">
+                                <path d="M12 2C9.5 2 7.5 4 7.5 6.5C7.5 7.9 8.2 9.1 9.2 9.9C8.3 10.9 7 12.8 7 15.5H17C17 12.8 15.7 10.9 14.8 9.9C15.8 9.1 16.5 7.9 16.5 6.5C16.5 4 14.5 2 12 2ZM6 18H18V20C18 21.1 17.1 22 16 22H8C6.9 22 6 21.1 6 20V18Z" fill="#81b64c"/>
+                            </svg>
+                            <span style="color: #81b64c; font-weight: 600; font-size: 0.8rem;">Chess.com</span>
+                        </span>
+                        {{ form.chess_com_username(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50" + (" is-invalid" if form.chess_com_username.errors else ""), placeholder="Enter your Chess.com username", autocomplete="off") }}
+                    </div>
+                    <div class="form-text small text-muted">We&rsquo;ll use this to fetch your recent chess games automatically. Leave blank to skip for now.</div>
+                    {% for error in form.chess_com_username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.password.label(class="form-label small fw-semibold") }}
+                    <div class="position-relative">
+                        {{ form.password(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50 pe-5" + (" is-invalid" if form.password.errors else ""), placeholder="Create a secure password", autocomplete="new-password", id="regPasswordInput") }}
+                        <button type="button" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y text-decoration-none pe-3 py-0" id="toggleRegPasswordBtn" title="Toggle password visibility" aria-label="Toggle password visibility">
+                            <i data-lucide="eye" id="toggleRegPasswordIcon" style="width: 1.15em; height: 1.15em;"></i>
+                        </button>
+                    </div>
+                    {% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    <div class="form-text small text-muted">At least 8 characters.</div>
+                </div>
+                <div class="mb-4">
+                    {{ form.confirm_password.label(class="form-label small fw-semibold") }}
+                    <div class="position-relative">
+                        {{ form.confirm_password(class="form-control form-control-lg bg-black bg-opacity-25 border-secondary border-opacity-50 pe-5" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat your password", autocomplete="new-password", id="regConfirmPasswordInput") }}
+                        <button type="button" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y text-decoration-none pe-3 py-0" id="toggleRegConfirmPasswordBtn" title="Toggle password visibility" aria-label="Toggle password visibility">
+                            <i data-lucide="eye" id="toggleRegConfirmPasswordIcon" style="width: 1.15em; height: 1.15em;"></i>
+                        </button>
+                    </div>
+                    {% for error in form.confirm_password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="glass-btn-primary w-100 justify-content-center py-2 fs-6">
+                    <i data-lucide="user-plus" class="me-2"></i>Create Free Account
+                </button>
+            </form>
+            <div class="text-center mt-4 pt-2 border-top border-secondary border-opacity-25">
+                <span class="text-muted small">Already have an account?</span>
+                <a href="{{ url_for('auth.login') }}" class="small fw-semibold ms-1 text-decoration-none text-success">Log in here</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    function setupToggle(btnId, inputId, iconId) {
+        const btn = document.getElementById(btnId);
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (btn && input && icon) {
+            btn.addEventListener("click", function() {
+                const isPassword = input.getAttribute("type") === "password";
+                input.setAttribute("type", isPassword ? "text" : "password");
+                icon.setAttribute("data-lucide", isPassword ? "eye-off" : "eye");
+                if (window.refreshLucideIcons) window.refreshLucideIcons();
+            });
+        }
+    }
+    setupToggle("toggleRegPasswordBtn", "regPasswordInput", "toggleRegPasswordIcon");
+    setupToggle("toggleRegConfirmPasswordBtn", "regConfirmPasswordInput", "toggleRegConfirmPasswordIcon");
+});
+</script>
+{% endblock %}

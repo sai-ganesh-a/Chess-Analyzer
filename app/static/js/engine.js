@@ -1,0 +1,180 @@
+/**
+ * Thin fetch-based client for the backend REST API (/api/...).
+ * Centralizes CSRF header injection and JSON error handling.
+ */
+
+const ChessAPI = {
+    _csrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute("content") : "";
+    },
+
+    async _request(method, url, body) {
+        const headers = { "Content-Type": "application/json" };
+        if (method !== "GET") {
+            headers["X-CSRFToken"] = this._csrfToken();
+        }
+        const response = await fetch(url, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+
+        if (response.redirected && response.url.includes("/login")) {
+            throw new Error("Authentication required. Please log in to use this feature.");
+        }
+
+        const contentType = response.headers.get("content-type") || "";
+        let data;
+
+        if (!contentType.includes("application/json")) {
+            const rawText = await response.text();
+            if (rawText.includes("<!DOCTYPE html>") || rawText.includes("<html")) {
+                throw new Error("Server returned an HTML page instead of JSON. You may need to log in or reload the page.");
+            }
+            throw new Error(`Server returned a non-JSON response (HTTP ${response.status}).`);
+        }
+
+        try {
+            data = await response.json();
+        } catch (err) {
+            throw new Error(`Server response could not be parsed as JSON (HTTP ${response.status}).`);
+        }
+
+        if (!response.ok || data.success === false) {
+            throw new Error(data.error || `Request failed with status ${response.status}`);
+        }
+        return data.data !== undefined ? data.data : data;
+    },
+
+    analyze(fen, depth, multipv) {
+        return this._request("POST", "/api/analyze", { fen, depth, multipv });
+    },
+
+    analyzeMove(fenBefore, moveUci, depth) {
+        return this._request("POST", "/api/analyze_move", { fen_before: fenBefore, move_uci: moveUci, depth });
+    },
+
+    analyzeGameBatch(moves, depth) {
+        return this._request("POST", "/api/analyze_game_batch", { moves, depth });
+    },
+
+
+    legalMoves(fen) {
+        return this._request("GET", `/api/legal_moves?fen=${encodeURIComponent(fen)}`);
+    },
+
+    loadPgn(pgn) {
+        return this._request("POST", "/api/load_pgn", { pgn });
+    },
+
+    loadFen(fen) {
+        return this._request("POST", "/api/load_fen", { fen });
+    },
+
+    saveGame(payload) {
+        return this._request("POST", "/api/save_game", payload);
+    },
+
+    getGame(gameId) {
+        return this._request("GET", `/api/game/${gameId}`);
+    },
+
+    deleteGame(gameId) {
+        return this._request("DELETE", `/api/game/${gameId}`);
+    },
+
+    exportPgn(gameId) {
+        return this._request("GET", `/api/export_pgn/${gameId}`);
+    },
+
+    history(page = 1, perPage = 20) {
+        return this._request("GET", `/api/history?page=${page}&per_page=${perPage}`);
+    },
+
+    addFavorite(payload) {
+        return this._request("POST", "/api/favorites", payload);
+    },
+
+    removeFavorite(favoriteId) {
+        return this._request("DELETE", `/api/favorites/${favoriteId}`);
+    },
+
+    profile() {
+        return this._request("GET", "/api/profile");
+    },
+
+    updateProfile(payload) {
+        return this._request("PUT", "/api/profile", payload);
+    },
+
+    engineStatus() {
+        return this._request("GET", "/api/engine_status");
+    },
+
+    chesscomProfile(username) {
+        return this._request("GET", `/api/chesscom/profile/${encodeURIComponent(username)}`);
+    },
+
+    chesscomGames(username, limit = 10) {
+        return this._request("GET", `/api/chesscom/games/${encodeURIComponent(username)}?limit=${limit}`);
+    },
+
+    syncChesscom(payload = {}) {
+        return this._request("POST", "/api/chesscom/sync", payload);
+    },
+
+    getChesscomStats() {
+        return this._request("GET", "/api/chesscom/stats");
+    },
+
+    updateChesscomUsername(username) {
+        return this._request("PUT", "/api/chesscom/username", { username });
+    },
+
+    aiCommentMove(payload) {
+        return this._request("POST", "/api/ai/comment_move", payload);
+    },
+
+    aiSuggestMove(payload) {
+        return this._request("POST", "/api/ai/suggest_move", payload);
+    },
+
+    aiSummarizeGame(payload) {
+        return this._request("POST", "/api/ai/summarize_game", payload);
+    },
+
+    aiPatternSummary(limit = 15) {
+        return this._request("GET", `/api/ai/pattern_summary?limit=${limit}`);
+    },
+
+    getPerformanceReport(gameId) {
+        return this._request("GET", `/api/game/${gameId}/performance_report`);
+    },
+
+    runGameReview(gameId, depth = 12) {
+        return this._request("POST", `/api/game/${gameId}/run_review`, { depth });
+    },
+
+    analyzeRecentChesscom(limit = 5, depth = 10) {
+        return this._request("POST", "/api/chesscom/analyze_recent", { limit, depth });
+    },
+
+    analyzeGameReport(payload) {
+        return this._request("POST", "/api/analyze_game_report", payload);
+    },
+
+    getDashboardStats(params = {}) {
+        const qs = new URLSearchParams(params).toString();
+        return this._request("GET", `/api/dashboard/stats${qs ? `?${qs}` : ""}`);
+    },
+
+    autoCoachGame(payload) {
+        return this._request("POST", "/api/ai/auto_coach_game", payload);
+    },
+
+    explainBlunder(payload) {
+        return this._request("POST", "/api/blunder_explanation", payload);
+    },
+};
+

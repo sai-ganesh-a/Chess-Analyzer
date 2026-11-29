@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}Importing Chess.com Games{% endblock %}
+
+{% block extra_head %}
+<style>
+    .import-card {
+        max-width: 540px;
+        margin: 2.5rem auto;
+        border-radius: 14px;
+        background: #161b22;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.4);
+    }
+    .step-item {
+        display: flex;
+        align-items: center;
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.5rem;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        transition: all 0.2s ease;
+    }
+    .step-item.active {
+        background: rgba(34, 197, 94, 0.08);
+        border-color: rgba(34, 197, 94, 0.35);
+    }
+    .step-item.done {
+        background: rgba(34, 197, 94, 0.08);
+        border-color: rgba(34, 197, 94, 0.35);
+    }
+    .step-item.failed {
+        background: rgba(220, 53, 69, 0.08);
+        border-color: rgba(220, 53, 69, 0.35);
+    }
+    .step-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 1rem;
+        font-size: 0.9rem;
+        background: rgba(255, 255, 255, 0.06);
+        color: #94a3b8;
+        flex-shrink: 0;
+    }
+    .step-item.active .step-icon {
+        background: #16a34a;
+        color: #fff;
+    }
+    .step-item.done .step-icon {
+        background: #16a34a;
+        color: #fff;
+    }
+    .step-item.failed .step-icon {
+        background: #dc3545;
+        color: #fff;
+    }
+    .pulse-ring {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid #22c55e;
+        border-radius: 50%;
+        border-top-color: transparent;
+        animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="card import-card p-4">
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <div class="mb-2">
+                <i data-lucide="crown" class="lucide-2xl text-primary"></i>
+            </div>
+            <h3 class="fw-bold mb-1">Welcome to Chess Analyzer!</h3>
+            <p class="text-muted small mb-0" id="importSubheading">
+                Connecting to Chess.com for <span class="badge bg-success-subtle text-success fw-semibold px-2 py-1"><i data-lucide="user-round" class="me-1"></i><span id="displayUsername">{{ chess_username or 'Guest' }}</span></span>
+            </p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress mb-4" style="height: 6px;">
+            <div id="importProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 15%;"></div>
+        </div>
+
+        <!-- Steps List -->
+        <div class="mb-4">
+            <div class="step-item active" id="stepVerify">
+                <div class="step-icon"><i data-lucide="loader-2" class="lucide-spin"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold small">Verifying Chess.com username</div>
+                    <div class="text-muted" style="font-size: 0.78rem;" id="stepVerifyDetail">Looking up public player profile...</div>
+                </div>
+            </div>
+
+            <div class="step-item" id="stepArchives">
+                <div class="step-icon"><i data-lucide="calendar"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold small">Fetching recent game archives</div>
+                    <div class="text-muted" style="font-size: 0.78rem;" id="stepArchivesDetail">Waiting for profile confirmation...</div>
+                </div>
+            </div>
+
+            <div class="step-item" id="stepImport">
+                <div class="step-icon"><i data-lucide="download"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold small">Importing your chess games</div>
+                    <div class="text-muted" style="font-size: 0.78rem;" id="stepImportDetail">Pending archives retrieval...</div>
+                </div>
+            </div>
+
+            <div class="step-item" id="stepDashboard">
+                <div class="step-icon"><i data-lucide="line-chart"></i></div>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold small">Preparing your analysis dashboard</div>
+                    <div class="text-muted" style="font-size: 0.78rem;" id="stepDashboardDetail">Awaiting game ingestion...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Live Status Alert -->
+        <div id="statusAlertBox" class="alert alert-secondary d-flex align-items-center mb-4 py-2 px-3" role="alert">
+            <div id="statusSpinner" class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+            <div id="statusMessage" class="small">Initiating connection to Chess.com API...</div>
+        </div>
+
+        <!-- Success Container -->
+        <div id="successContainer" class="d-none text-center">
+            <div class="alert alert-success d-flex align-items-center justify-content-center py-3 mb-3">
+                <i data-lucide="check-circle-2" class="lucide-lg me-2 text-success"></i>
+                <div class="text-start">
+                    <div class="fw-bold">Your Chess.com games have been imported successfully!</div>
+                    <div class="small">You can now start analyzing your games. Redirecting to dashboard...</div>
+                </div>
+            </div>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center">
+                <i data-lucide="layout-dashboard" class="me-1"></i>Go to Dashboard Now
+            </a>
+        </div>
+
+        <!-- Error & Retry Container -->
+        <div id="errorContainer" class="d-none">
+            <div class="alert alert-danger py-2 px-3 mb-3" id="errorMessageText">
+                Failed to import games from Chess.com.
+            </div>
+
+            <div class="card p-3 mb-3 bg-dark-subtle border-secondary-subtle">
+                <label for="changeUsernameInput" class="form-label small fw-semibold">Need to update your username?</label>
+                <div class="input-group input-group-sm mb-2">
+                    <span class="input-group-text"><i data-lucide="crown" class="text-success"></i></span>
+                    <input type="text" id="changeUsernameInput" class="form-control" placeholder="Chess.com Username" value="{{ chess_username }}">
+                </div>
+                <small class="text-muted">Double-check your Chess.com handle spelling if your profile was not found.</small>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary flex-grow-1 d-inline-flex align-items-center justify-content-center" id="btnRetryImport">
+                    <i data-lucide="rotate-cw" class="me-1"></i>Retry Import
+                </button>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">
+                    Skip to Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- Manual Skip Footer (shown while loading) -->
+        <div class="text-center mt-3" id="skipFooter">
+            <a href="{{ url_for('main.dashboard') }}" class="text-muted small text-decoration-none">
+                Skip and go to dashboard &rarr;
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    let currentUsername = {{ chess_username | tojson }};
+    const pBar = document.getElementById("importProgressBar");
+    const statusMsg = document.getElementById("statusMessage");
+    const statusSpinner = document.getElementById("statusSpinner");
+    const statusAlert = document.getElementById("statusAlertBox");
+    const successBox = document.getElementById("successContainer");
+    const errorBox = document.getElementById("errorContainer");
+    const skipFooter = document.getElementById("skipFooter");
+    const btnRetry = document.getElementById("btnRetryImport");
+    const changeInput = document.getElementById("changeUsernameInput");
+    const displayUser = document.getElementById("displayUsername");
+
+    const stepVerify = document.getElementById("stepVerify");
+    const stepArchives = document.getElementById("stepArchives");
+    const stepImport = document.getElementById("stepImport");
+    const stepDashboard = document.getElementById("stepDashboard");
+
+    const stepVerifyDetail = document.getElementById("stepVerifyDetail");
+    const stepArchivesDetail = document.getElementById("stepArchivesDetail");
+    const stepImportDetail = document.getElementById("stepImportDetail");
+    const stepDashboardDetail = document.getElementById("stepDashboardDetail");
+
+    function setStepState(el, state, detailEl, detailText) {
+        el.className = "step-item " + state;
+        const icon = el.querySelector(".step-icon");
+        if (state === "active") {
+            icon.innerHTML = '<i data-lucide="loader-2" class="lucide-spin"></i>';
+        } else if (state === "done") {
+            icon.innerHTML = '<i data-lucide="check" class="text-success"></i>';
+        } else if (state === "failed") {
+            icon.innerHTML = '<i data-lucide="x" class="text-danger"></i>';
+        }
+        if (window.refreshLucideIcons) window.refreshLucideIcons();
+        if (detailEl && detailText) {
+            detailEl.textContent = detailText;
+        }
+    }
+
+    async function runImportProcess() {
+        if (!currentUsername || !currentUsername.trim()) {
+            showError("No Chess.com username specified. Please enter a valid username below.");
+            return;
+        }
+
+        // Reset UI
+        errorBox.classList.add("d-none");
+        successBox.classList.add("d-none");
+        statusAlert.className = "alert alert-secondary d-flex align-items-center mb-4 py-2 px-3";
+        statusSpinner.classList.remove("d-none");
+        skipFooter.classList.remove("d-none");
+
+        displayUser.textContent = currentUsername;
+        pBar.style.width = "25%";
+        setStepState(stepVerify, "active", stepVerifyDetail, "Verifying public profile on Chess.com...");
+        setStepState(stepArchives, "", stepArchivesDetail, "Waiting for profile confirmation...");
+        setStepState(stepImport, "", stepImportDetail, "Pending archives retrieval...");
+        setStepState(stepDashboard, "", stepDashboardDetail, "Awaiting game ingestion...");
+        statusMsg.textContent = `Connecting to Chess.com as @${currentUsername}...`;
+
+        try {
+            // Stage 1: Verify Profile
+            const profileRes = await ChessAPI.chesscomProfile(currentUsername);
+            const profile = profileRes.data || profileRes;
+            setStepState(stepVerify, "done", stepVerifyDetail, `Verified player: ${profile.name || profile.username}`);
+            pBar.style.width = "50%";
+
+            // Stage 2: Fetch Archives & Ingest Games via Backend Sync
+            setStepState(stepArchives, "active", stepArchivesDetail, "Retrieving monthly game archives...");
+            statusMsg.textContent = "Fetching your recent games and move history...";
+            await new Promise(r => setTimeout(r, 400));
+
+            setStepState(stepArchives, "done", stepArchivesDetail, "Game archives fetched successfully");
+            setStepState(stepImport, "active", stepImportDetail, "Parsing PGNs and storing game records...");
+            pBar.style.width = "75%";
+
+            // Trigger sync
+            const syncRes = await ChessAPI.syncChesscom({ username: currentUsername });
+            const syncData = syncRes.data || syncRes;
+            const importedCount = syncData.imported || 0;
+            const skippedCount = syncData.skipped || 0;
+
+            setStepState(stepImport, "done", stepImportDetail, `Imported ${importedCount} game${importedCount === 1 ? '' : 's'} (${skippedCount} already synced)`);
+            pBar.style.width = "90%";
+
+            // Stage 3: Prepare Dashboard
+            setStepState(stepDashboard, "active", stepDashboardDetail, "Aggregating performance and statistics...");
+            statusMsg.textContent = "Setting up your analysis dashboard...";
+            await new Promise(r => setTimeout(r, 500));
+
+            setStepState(stepDashboard, "done", stepDashboardDetail, "Dashboard initialized!");
+            pBar.style.width = "100%";
+            pBar.classList.remove("progress-bar-animated");
+            pBar.classList.replace("bg-primary", "bg-success");
+
+            statusAlert.classList.add("d-none");
+            skipFooter.classList.add("d-none");
+            successBox.classList.remove("d-none");
+
+            // Auto redirect after 2.5s
+            setTimeout(() => {
+                window.location.href = "{{ url_for('main.dashboard') }}";
+            }, 2500);
+
+        } catch (err) {
+            showError(err.message || "Failed to connect to Chess.com.");
+        }
+    }
+
+    function showError(msg) {
+        statusAlert.classList.add("d-none");
+        skipFooter.classList.add("d-none");
+        errorBox.classList.remove("d-none");
+        document.getElementById("errorMessageText").textContent = msg;
+
+        // Mark active step as failed
+        [stepVerify, stepArchives, stepImport, stepDashboard].forEach(step => {
+            if (step.classList.contains("active")) {
+                setStepState(step, "failed");
+            }
+        });
+        pBar.classList.remove("progress-bar-animated");
+        pBar.classList.replace("bg-primary", "bg-danger");
+    }
+
+    btnRetry.addEventListener("click", () => {
+        const newHandle = changeInput.value.trim();
+        if (newHandle) {
+            currentUsername = newHandle;
+        }
+        runImportProcess();
+    });
+
+    // Run automatically on page load
+    runImportProcess();
+});
+</script>
+{% endblock %}
+
