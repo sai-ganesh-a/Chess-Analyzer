@@ -26,6 +26,7 @@ from app.services.accuracy_service import (
     normalize_eval_for_ply,
 )
 from app.services.game_performance_service import assign_move_phases
+from app.utils.chess_utils import is_white_move_from_move
 
 
 def _parse_game_datetime(game: Game) -> datetime:
@@ -241,22 +242,21 @@ def compute_player_dashboard_data(
             if player_acc is not None:
                 all_game_accuracies.append(player_acc)
 
-            is_player_ply = lambda p: (p % 2 == 1) if player_side == "white" else (p % 2 == 0)  # noqa: E731
-
             prev_eval_cp = 0
             prev_eval_mate = None
 
             for m in annotated_moves:
                 ply = m.get("ply_number", 1)
                 cls = m.get("classification")
-                is_white = (ply % 2 == 1)
+                is_white = is_white_move_from_move(m)
+                is_player_move = is_white if player_side == "white" else (not is_white)
 
                 if is_white and cls in classifications_white:
                     classifications_white[cls] += 1
                 elif not is_white and cls in classifications_black:
                     classifications_black[cls] += 1
 
-                if is_player_ply(ply):
+                if is_player_move:
                     if cls == "Blunder":
                         total_blunders += 1
                         game_blunders += 1

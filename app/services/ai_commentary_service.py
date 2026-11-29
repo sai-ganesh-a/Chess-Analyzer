@@ -124,10 +124,11 @@ def _phase_for_ply(ply_number: int) -> str:
 
 def _moves_for_side(moves: list[dict], player_side: str) -> list[dict]:
     """Filter a move list down to only the plies played by `player_side` ('white'/'black')."""
-    is_white_ply = lambda ply: ply % 2 == 1  # noqa: E731
+    from app.utils.chess_utils import is_white_move_from_move
+
     if player_side == "white":
-        return [m for m in moves if is_white_ply(m["ply_number"])]
-    return [m for m in moves if not is_white_ply(m["ply_number"])]
+        return [m for m in moves if is_white_move_from_move(m)]
+    return [m for m in moves if not is_white_move_from_move(m)]
 
 
 def compute_single_game_stats(moves: list[dict], player_side: str) -> dict:

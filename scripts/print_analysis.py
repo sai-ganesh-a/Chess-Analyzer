@@ -29,6 +29,7 @@ from app.services.accuracy_service import (
 from app.services.analysis_service import analyze_game_sequential
 from app.services.engine_service import engine_service
 from app.services.pgn_service import parse_pgn
+from app.utils.chess_utils import is_white_move_from_move
 
 
 def _format_eval(eval_cp: int | None, eval_mate: int | None) -> str:
@@ -42,19 +43,22 @@ def _format_eval(eval_cp: int | None, eval_mate: int | None) -> str:
 def _build_moves_from_fen(fen: str, raw_moves: list[str]) -> list[dict]:
     board = chess.Board(fen)
     moves: list[dict] = []
-    for idx, token in enumerate(raw_moves, start=1):
+    for token in raw_moves:
         try:
             move = chess.Move.from_uci(token)
             if move not in board.legal_moves:
                 move = board.parse_san(token)
         except ValueError:
             move = board.parse_san(token)
+        is_white = (board.turn == chess.WHITE)
+        ply_num = 2 * (board.fullmove_number - 1) + (1 if is_white else 2)
         san = board.san(move)
         fen_before = board.fen()
         board.push(move)
         fen_after = board.fen()
         moves.append({
-            "ply_number": idx,
+            "ply_number": ply_num,
+            "side": "white" if is_white else "black",
             "move_san": san,
             "move_uci": move.uci(),
             "fen_before": fen_before,
@@ -69,6 +73,8 @@ def run_analysis(moves_input: list[dict]) -> dict:
     acc_input = [
         {
             "ply_number": r["ply_number"],
+            "side": r.get("side"),
+            "fen_before": r["fen_before"],
             "eval_cp": r["eval_cp_after"],
             "eval_mate": r["eval_mate_after"],
             "eval_cp_before": r["eval_cp_before"],
@@ -82,7 +88,7 @@ def run_analysis(moves_input: list[dict]) -> dict:
     rows = []
     for r in results:
         ply = r["ply_number"]
-        is_white = (ply % 2 == 1)
+        is_white = is_white_move_from_move(r)
         side = "White" if is_white else "Black"
 
         cp_b, mate_b = normalize_eval_for_ply(r["eval_cp_before"], r["eval_mate_before"], is_white)

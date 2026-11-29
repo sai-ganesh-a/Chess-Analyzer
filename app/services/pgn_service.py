@@ -37,17 +37,20 @@ def parse_pgn(pgn_text: str) -> dict:
     board = game.board()
     moves = []
 
-    for ply_number, node in enumerate(game.mainline(), start=1):
+    for node in game.mainline():
         move = node.move
         try:
             san = board.san(move)
         except (ValueError, AssertionError) as exc:
             raise PgnParseError(f"Illegal move encountered while parsing PGN: {move}") from exc
+        is_white = (board.turn == chess.WHITE)
+        ply_number = 2 * (board.fullmove_number - 1) + (1 if is_white else 2)
         fen_before = board.fen()
         board.push(move)
         fen_after = board.fen()
         moves.append({
             "ply_number": ply_number,
+            "side": "white" if is_white else "black",
             "move_san": san,
             "move_uci": move.uci(),
             "fen_before": fen_before,

@@ -309,9 +309,11 @@
             moveRecords = moveRecords.slice(0, Math.max(0, board.historyIndex - 1));
         }
 
-        const plyNumber = moveRecords.length + 1;
+        const meta = moveMetaFromFen(moveEvent.fenBefore);
+        const plyNumber = meta.plyNumber;
         const provisionalRecord = {
             plyNumber,
+            side: meta.isWhite ? "white" : "black",
             san: moveEvent.san,
             uci: moveEvent.uci,
             fenBefore: moveEvent.fenBefore,
@@ -352,30 +354,47 @@
 
     function renderMoveList() {
         els.moveList.innerHTML = "";
-        for (let i = 0; i < moveRecords.length; i += 2) {
-            const whiteMove = moveRecords[i];
-            const blackMove = moveRecords[i + 1];
+        let i = 0;
+        while (i < moveRecords.length) {
+            const first = moveRecords[i];
+            const firstIsWhite = isWhiteMoveFromRecord(first);
+            const moveNum = Math.ceil(first.plyNumber / 2);
+
             const row = document.createElement("div");
             row.className = "d-flex align-items-center flex-wrap";
 
             const moveNumber = document.createElement("span");
             moveNumber.className = "text-muted me-2";
             moveNumber.style.minWidth = "2rem";
-            moveNumber.textContent = `${Math.floor(i / 2) + 1}.`;
-            row.appendChild(moveNumber);
 
-            row.appendChild(buildMoveChip(whiteMove));
-            if (blackMove) row.appendChild(buildMoveChip(blackMove));
+            if (firstIsWhite) {
+                moveNumber.textContent = `${moveNum}.`;
+                row.appendChild(moveNumber);
+                row.appendChild(buildMoveChip(first, i + 1));
+                const next = moveRecords[i + 1];
+                if (next && !isWhiteMoveFromRecord(next)) {
+                    row.appendChild(buildMoveChip(next, i + 2));
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+            } else {
+                moveNumber.textContent = `${moveNum}...`;
+                row.appendChild(moveNumber);
+                row.appendChild(buildMoveChip(first, i + 1));
+                i += 1;
+            }
 
             els.moveList.appendChild(row);
         }
         els.moveList.scrollTop = els.moveList.scrollHeight;
     }
 
-    function buildMoveChip(record) {
+    function buildMoveChip(record, historyIdx) {
         const chip = document.createElement("span");
         chip.className = "move-chip";
         chip.dataset.ply = record.plyNumber;
+        chip.dataset.historyIndex = historyIdx;
         chip.textContent = record.san;
 
         if (record.classification) {
@@ -390,10 +409,10 @@
         chip.addEventListener("click", () => {
             if (record.fenAfter) {
                 board.chess.load(record.fenAfter);
-                board.historyIndex = record.plyNumber;
+                board.historyIndex = historyIdx;
                 board.setLastMoveUci(record.uci);
             } else {
-                board.goToPly(record.plyNumber);
+                board.goToPly(historyIdx);
             }
             refreshPositionPanels(board.getFen());
             scheduleAnalysis(board.getFen());
@@ -624,8 +643,9 @@
         }
         if (moveLabel) {
             const moveNumber = Math.ceil(record.plyNumber / 2);
-            const sideStr = record.plyNumber % 2 === 1 ? "White" : "Black";
-            moveLabel.textContent = `Move ${moveNumber} (${sideStr}): ${record.san}`;
+            const isWhite = isWhiteMoveFromRecord(record);
+            const sideStr = isWhite ? "White" : "Black";
+            moveLabel.textContent = `Move ${moveNumber}${isWhite ? "" : "..."} (${sideStr}): ${record.san}`;
         }
         if (playedMoveEl) playedMoveEl.textContent = record.san;
         if (evalAfterEl) evalAfterEl.textContent = formatEval(record.evalCp, record.evalMate, record.fenAfter);
@@ -1341,7 +1361,8 @@
 
         const activePly = board.historyIndex;
         if (activePly <= 0) return;
-        const chip = document.querySelector(`.move-chip[data-ply="${activePly}"]`);
+        const chip = document.querySelector(`.move-chip[data-history-index="${activePly}"]`) ||
+            document.querySelector(`.move-chip[data-ply="${activePly}"]`);
         if (chip) {
             chip.classList.add("active");
             currentActiveChip = chip;
@@ -1572,7 +1593,7 @@
                     } else if (winner === "black") {
                         value = -8;
                     } else {
-                        value = (m.plyNumber % 2 === 1) ? 8 : -8;
+                        value = isWhiteMoveFromRecord(m) ? 8 : -8;
                     }
                 } else {
                     value = m.evalMate > 0 ? 8 : -8;

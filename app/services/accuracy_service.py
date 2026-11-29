@@ -39,6 +39,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from app.utils.chess_utils import is_white_move_from_move
+
 # Standard logistic scaling factor for centipawns to win percentage
 WIN_PROB_K = 0.00368208
 
@@ -202,19 +204,19 @@ def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
     prev_eval_mate: int | None = None
     prev_ply: int | None = 0
 
-    for move in sorted_moves:
+    for idx, move in enumerate(sorted_moves):
         ply = move["ply_number"]
-        is_white = (ply % 2 == 1)
+        is_white = is_white_move_from_move(move)
 
         eval_after_w_cp = move.get("eval_cp")
         eval_after_w_mate = move.get("eval_mate")
 
         # Before eval: prefer explicit eval_*_before; otherwise chain from immediately preceding ply.
-        # For ply 1 with NULL before-eval, evaluate the starting position once with the engine.
+        # For the first move with NULL before-eval, evaluate the starting position once with the engine.
         if move.get("eval_cp_before") is not None or move.get("eval_mate_before") is not None:
             eval_before_w_cp = move.get("eval_cp_before")
             eval_before_w_mate = move.get("eval_mate_before")
-        elif ply == 1:
+        elif idx == 0:
             eval_before_w_cp = 0
             eval_before_w_mate = None
             start_fen = move.get("fen_before")

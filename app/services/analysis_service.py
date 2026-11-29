@@ -900,6 +900,7 @@ def _analyze_move_with_lines(
         "move_san": move_san,
         "move_uci": move_uci,
         "ply_number": ply_number,
+        "side": "white" if white_to_move else "black",
         "fen_before": fen_before,
         "fen_after": fen_after,
         "classification": classification,

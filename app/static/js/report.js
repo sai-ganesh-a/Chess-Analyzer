@@ -476,7 +476,7 @@
                     } else if (winner === "black") {
                         val = -8;
                     } else {
-                        val = (m.ply_number % 2 === 1) ? 8 : -8;
+                        val = isWhiteMoveFromRecord(m) ? 8 : -8;
                     }
                 } else {
                     val = m.eval_mate > 0 ? 8 : -8;
@@ -606,7 +606,7 @@
         }
 
         filteredMoves.forEach((m) => {
-            const isWhite = m.ply_number % 2 === 1;
+            const isWhite = isWhiteMoveFromRecord(m);
             const moveNum = Math.ceil(m.ply_number / 2);
             const playerLabel = isWhite ? "White" : "Black";
             const classColor = CLASSIFICATION_COLORS[m.classification] || "#9e9e9e";

@@ -17,6 +17,7 @@ from typing import Any
 from app.extensions import db
 from app.models import Game, Move
 from app.services.ai_commentary_service import _call_gemini, AIUnavailableError
+from app.utils.chess_utils import is_white_move_from_move
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ def generate_rule_based_explanation(move_dict: dict[str, Any]) -> dict[str, Any]
     """
     ply_number = move_dict.get("ply_number", 1)
     move_num = (ply_number + 1) // 2
-    is_white = (ply_number % 2 == 1)
+    is_white = is_white_move_from_move(move_dict)
     player = "White" if is_white else "Black"
     move_san = move_dict.get("move_san", "Move")
     classification = move_dict.get("classification") or "Played Move"
@@ -149,7 +150,7 @@ def generate_ai_explanation_single(
 
     ply_number = move_dict.get("ply_number", 1)
     move_num = (ply_number + 1) // 2
-    is_white = (ply_number % 2 == 1)
+    is_white = is_white_move_from_move(move_dict)
     player = "White" if is_white else "Black"
     move_san = move_dict.get("move_san", "Move")
     classification = move_dict.get("classification") or "Played Move"

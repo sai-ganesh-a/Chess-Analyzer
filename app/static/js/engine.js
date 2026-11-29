@@ -193,3 +193,44 @@ function checkmateWinnerFromFen(fen) {
     return null;
 }
 
+/**
+ * Determine whether a move record was played by White using explicit side,
+ * fenBefore's active color, or plyNumber parity as last-resort fallback.
+ */
+function isWhiteMoveFromRecord(record) {
+    if (!record) return true;
+    const side = record.side || record.color;
+    if (typeof side === "string") {
+        const s = side.trim().toLowerCase();
+        if (s === "w" || s === "white") return true;
+        if (s === "b" || s === "black") return false;
+    }
+    const fen = record.fenBefore || record.fen_before;
+    if (typeof fen === "string" && fen.trim()) {
+        const parts = fen.trim().split(/\s+/);
+        if (parts.length >= 2) {
+            if (parts[1].toLowerCase() === "w") return true;
+            if (parts[1].toLowerCase() === "b") return false;
+        }
+    }
+    const ply = record.plyNumber !== undefined ? record.plyNumber : record.ply_number;
+    return typeof ply === "number" ? (ply % 2 === 1) : true;
+}
+
+/**
+ * Derive { plyNumber, moveNumber, isWhite } from a FEN before a move is played.
+ */
+function moveMetaFromFen(fen) {
+    if (typeof fen === "string" && fen.trim()) {
+        const parts = fen.trim().split(/\s+/);
+        if (parts.length >= 2) {
+            const isWhite = parts[1].toLowerCase() !== "b";
+            const parsedFullmove = parts.length >= 6 ? parseInt(parts[5], 10) : 1;
+            const moveNumber = Number.isFinite(parsedFullmove) && parsedFullmove >= 1 ? parsedFullmove : 1;
+            const plyNumber = 2 * (moveNumber - 1) + (isWhite ? 1 : 2);
+            return { plyNumber, moveNumber, isWhite };
+        }
+    }
+    return { plyNumber: 1, moveNumber: 1, isWhite: true };
+}
+

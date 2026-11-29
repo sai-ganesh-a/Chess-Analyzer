@@ -293,7 +293,7 @@ class TestGamePerformanceService:
         moves = [
             {"ply_number": None, "eval_cp": 0, "classification": "Best", "fen_before": chess.STARTING_FEN},
             {"ply_number": 1, "eval_cp": 20, "classification": "Best", "fen_before": chess.STARTING_FEN},
-            {"ply_number": 2, "eval_cp": 400, "classification": "Blunder", "fen_before": chess.STARTING_FEN},
+            {"ply_number": 2, "eval_cp": 400, "classification": "Blunder", "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"},
         ]
         annotated = assign_move_phases(moves)
         assert len(annotated) == 3

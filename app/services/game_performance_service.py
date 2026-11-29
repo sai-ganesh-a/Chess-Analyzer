@@ -22,6 +22,7 @@ from app.services.accuracy_service import (
     calculate_centipawn_loss,
     normalize_eval_for_ply,
 )
+from app.utils.chess_utils import is_white_move_from_move
 
 
 # Piece values used for non-pawn material calculation in endgame detection
@@ -162,7 +163,7 @@ def identify_critical_moments(moves: list[dict[str, Any]]) -> list[dict[str, Any
 
     for m in sorted_moves:
         ply = m["ply_number"]
-        is_white = (ply % 2 == 1)
+        is_white = is_white_move_from_move(m)
         classification = m.get("classification")
 
         eval_after_cp = m.get("eval_cp")
@@ -240,11 +241,10 @@ def compute_phase_metrics(
             and not isinstance(m.get("ply_number"), bool)
         ]
         if target_player:
-            is_white_ply = lambda p: p % 2 == 1  # noqa: E731
             if target_player.lower() == "white":
-                phase_moves = [m for m in phase_moves if is_white_ply(m["ply_number"])]
+                phase_moves = [m for m in phase_moves if is_white_move_from_move(m)]
             else:
-                phase_moves = [m for m in phase_moves if not is_white_ply(m["ply_number"])]
+                phase_moves = [m for m in phase_moves if not is_white_move_from_move(m)]
 
         # Tally classifications
         classifications: dict[str, int] = {
@@ -262,7 +262,7 @@ def compute_phase_metrics(
                     classifications[norm_cls] += 1
 
             ply = m.get("ply_number", 1)
-            is_white = (ply % 2 == 1)
+            is_white = is_white_move_from_move(m)
 
             eval_after_cp = m.get("eval_cp")
             eval_after_mate = m.get("eval_mate")
@@ -349,12 +349,11 @@ def compute_player_skills(
     """
     import math
 
-    is_white_ply = lambda p: p % 2 == 1
     player_moves = [
         m for m in moves
         if isinstance(m.get("ply_number"), int)
         and not isinstance(m.get("ply_number"), bool)
-        and (is_white_ply(m["ply_number"]) if target_player.lower() == "white" else not is_white_ply(m["ply_number"]))
+        and (is_white_move_from_move(m) if target_player.lower() == "white" else not is_white_move_from_move(m))
     ]
 
     move_accs: list[float] = []
@@ -378,7 +377,7 @@ def compute_player_skills(
         eval_mate_after = m.get("eval_mate")
         eval_cp_before = m.get("eval_cp_before")
         eval_mate_before = m.get("eval_mate_before")
-        is_w = is_white_ply(m.get("ply_number", 1))
+        is_w = is_white_move_from_move(m)
 
         cp_before_mover, mate_before_mover = normalize_eval_for_ply(eval_cp_before, eval_mate_before, is_w)
         cp_after_mover, mate_after_mover = normalize_eval_for_ply(eval_cp_after, eval_mate_after, is_w)
@@ -488,7 +487,7 @@ def generate_game_performance_report(
         cls = m.get("classification")
         if cls:
             norm_cls = "Missed win" if cls.lower() == "missed win" else cls
-            target_dict = white_classes if ply % 2 == 1 else black_classes
+            target_dict = white_classes if is_white_move_from_move(m) else black_classes
             if norm_cls in target_dict:
                 target_dict[norm_cls] += 1
             else:
