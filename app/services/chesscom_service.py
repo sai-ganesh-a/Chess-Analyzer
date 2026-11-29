@@ -326,6 +326,8 @@ def import_user_games(user: "User", limit: int = 25) -> dict:
                 try:
                     for m in ng_moves:
                         res = analysis_service.analyze_move(m.fen_before, m.move_uci, depth=10)
+                        m.eval_cp_before = res.get("eval_cp_before")
+                        m.eval_mate_before = res.get("eval_mate_before")
                         m.eval_cp = res.get("eval_cp_after")
                         m.eval_mate = res.get("eval_mate_after")
                         m.best_move_uci = res.get("best_move_uci")
@@ -420,6 +422,8 @@ def compute_chesscom_stats(user: "User") -> dict:
                             "move_uci": m.move_uci,
                             "fen_before": m.fen_before,
                             "fen_after": m.fen_after,
+                            "eval_cp_before": m.eval_cp_before,
+                            "eval_mate_before": m.eval_mate_before,
                             "eval_cp": m.eval_cp,
                             "eval_mate": m.eval_mate,
                             "classification": m.classification,

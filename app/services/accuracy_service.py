@@ -209,10 +209,26 @@ def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
         eval_after_w_cp = move.get("eval_cp")
         eval_after_w_mate = move.get("eval_mate")
 
-        # Before eval: prefer explicit eval_*_before; otherwise chain only from immediately preceding ply
+        # Before eval: prefer explicit eval_*_before; otherwise chain from immediately preceding ply.
+        # For ply 1 with NULL before-eval, evaluate the starting position once with the engine.
         if move.get("eval_cp_before") is not None or move.get("eval_mate_before") is not None:
             eval_before_w_cp = move.get("eval_cp_before")
             eval_before_w_mate = move.get("eval_mate_before")
+        elif ply == 1:
+            eval_before_w_cp = 0
+            eval_before_w_mate = None
+            start_fen = move.get("fen_before")
+            if start_fen:
+                try:
+                    from app.services.engine_service import engine_service
+
+                    lines = engine_service.analyze_fen(start_fen, multipv=1)
+                    if lines:
+                        eval_before_w_cp = lines[0].eval_cp
+                        eval_before_w_mate = lines[0].eval_mate
+                except Exception:
+                    eval_before_w_cp = 0
+                    eval_before_w_mate = None
         elif prev_ply is not None and ply == prev_ply + 1:
             eval_before_w_cp = prev_eval_cp
             eval_before_w_mate = prev_eval_mate

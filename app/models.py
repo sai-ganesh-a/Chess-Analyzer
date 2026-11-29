@@ -118,6 +118,8 @@ class Move(db.Model):
     fen_before = db.Column(db.String(100), nullable=False)
     fen_after = db.Column(db.String(100), nullable=False, index=True)
 
+    eval_cp_before = db.Column(db.Integer, nullable=True)  # centipawn score before this move (from White's POV)
+    eval_mate_before = db.Column(db.Integer, nullable=True)  # mate-in-N before this move, if forced mate
     eval_cp = db.Column(db.Integer, nullable=True)       # centipawn score after this move (from White's POV)
     eval_mate = db.Column(db.Integer, nullable=True)      # mate-in-N after this move, if forced mate
     best_move_uci = db.Column(db.String(10), nullable=True)

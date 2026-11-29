@@ -303,6 +303,8 @@ def analyze_chesscom_recent():
                 res, lines_after = analysis_service._analyze_move_with_lines(
                     m.fen_before, m.move_uci, depth=depth, lines_before=reuse_lines
                 )
+                m.eval_cp_before = res.get("eval_cp_before")
+                m.eval_mate_before = res.get("eval_mate_before")
                 m.eval_cp = res.get("eval_cp_after")
                 m.eval_mate = res.get("eval_mate_after")
                 m.best_move_uci = res.get("best_move_uci")
@@ -448,6 +450,20 @@ def save_game():
         if not san or not uci:
             continue
 
+        cp_before = m.get("eval_cp_before")
+        if cp_before is not None:
+            try:
+                cp_before = int(round(float(cp_before)))
+            except (ValueError, TypeError):
+                cp_before = None
+
+        mate_before = m.get("eval_mate_before")
+        if mate_before is not None:
+            try:
+                mate_before = int(mate_before)
+            except (ValueError, TypeError):
+                mate_before = None
+
         cp = m.get("eval_cp")
         if cp is not None:
             try:
@@ -476,6 +492,8 @@ def save_game():
             move_uci=str(uci)[:10],
             fen_before=str(fb)[:100],
             fen_after=str(fa)[:100],
+            eval_cp_before=cp_before,
+            eval_mate_before=mate_before,
             eval_cp=cp,
             eval_mate=mate,
             best_move_uci=str(best_uci)[:10] if best_uci else None,
@@ -516,6 +534,7 @@ def get_game(game_id: int):
             {
                 "ply_number": m.ply_number, "move_san": m.move_san, "move_uci": m.move_uci,
                 "fen_before": m.fen_before, "fen_after": m.fen_after,
+                "eval_cp_before": m.eval_cp_before, "eval_mate_before": m.eval_mate_before,
                 "eval_cp": m.eval_cp, "eval_mate": m.eval_mate,
                 "best_move_uci": m.best_move_uci, "classification": m.classification,
                 "ai_commentary": m.ai_commentary,
@@ -546,6 +565,8 @@ def game_performance_report(game_id: int):
             "move_uci": m.move_uci,
             "fen_before": m.fen_before,
             "fen_after": m.fen_after,
+            "eval_cp_before": m.eval_cp_before,
+            "eval_mate_before": m.eval_mate_before,
             "eval_cp": m.eval_cp,
             "eval_mate": m.eval_mate,
             "best_move_uci": m.best_move_uci,
@@ -614,6 +635,8 @@ def run_game_review(game_id: int):
             res, lines_after = analysis_service._analyze_move_with_lines(
                 m.fen_before, m.move_uci, depth=depth, lines_before=reuse_lines
             )
+            m.eval_cp_before = res.get("eval_cp_before")
+            m.eval_mate_before = res.get("eval_mate_before")
             m.eval_cp = res.get("eval_cp_after")
             m.eval_mate = res.get("eval_mate_after")
             m.best_move_uci = res.get("best_move_uci")
@@ -634,6 +657,8 @@ def run_game_review(game_id: int):
             "move_uci": m.move_uci,
             "fen_before": m.fen_before,
             "fen_after": m.fen_after,
+            "eval_cp_before": m.eval_cp_before,
+            "eval_mate_before": m.eval_mate_before,
             "eval_cp": m.eval_cp,
             "eval_mate": m.eval_mate,
             "best_move_uci": m.best_move_uci,

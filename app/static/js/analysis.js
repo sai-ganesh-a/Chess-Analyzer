@@ -317,6 +317,8 @@
             fenBefore: moveEvent.fenBefore,
             fenAfter: moveEvent.fenAfter,
             classification: null,
+            evalCpBefore: null,
+            evalMateBefore: null,
             evalCp: null,
             evalMate: null,
             bestMoveUci: null,
@@ -335,6 +337,8 @@
             ChessAPI.analyzeMove(moveEvent.fenBefore, moveEvent.uci, engineDepth)
                 .then((result) => {
                     provisionalRecord.classification = result.classification;
+                    provisionalRecord.evalCpBefore = result.eval_cp_before;
+                    provisionalRecord.evalMateBefore = result.eval_mate_before;
                     provisionalRecord.evalCp = result.eval_cp_after;
                     provisionalRecord.evalMate = result.eval_mate_after;
                     provisionalRecord.bestMoveUci = result.best_move_uci;
@@ -626,8 +630,11 @@
         if (playedMoveEl) playedMoveEl.textContent = record.san;
         if (evalAfterEl) evalAfterEl.textContent = formatEval(record.evalCp, record.evalMate, record.fenAfter);
         if (evalBeforeEl) {
-            const evalBefore = record.evalCpBefore !== undefined ? record.evalCpBefore : record.evalCp;
-            evalBeforeEl.textContent = `Before move: ${formatEval(evalBefore, null)}`;
+            const hasBefore = (record.evalCpBefore !== undefined && record.evalCpBefore !== null) ||
+                (record.evalMateBefore !== undefined && record.evalMateBefore !== null);
+            evalBeforeEl.textContent = hasBefore
+                ? `Before move: ${formatEval(record.evalCpBefore, record.evalMateBefore, record.fenBefore)}`
+                : "Before move: —";
         }
         if (bestMoveEl) bestMoveEl.textContent = record.bestMoveSan || record.bestMoveUci || "Best Move";
         if (bestEvalEl) bestEvalEl.textContent = "Calculating...";
@@ -662,8 +669,10 @@
             played_uci: record.uci,
             ply_number: record.plyNumber,
             classification: record.classification,
-            eval_cp_before: record.evalCpBefore !== undefined ? record.evalCpBefore : record.evalCp,
+            eval_cp_before: record.evalCpBefore !== undefined ? record.evalCpBefore : null,
+            eval_mate_before: record.evalMateBefore !== undefined ? record.evalMateBefore : null,
             eval_cp_after: record.evalCp,
+            eval_mate_after: record.evalMate !== undefined ? record.evalMate : null,
             best_move_uci: record.bestMoveUci,
             best_move_san: record.bestMoveSan,
         }).then((result) => {
@@ -1048,6 +1057,8 @@
                     move_uci: m.uci,
                     fen_before: m.fenBefore,
                     fen_after: m.fenAfter,
+                    eval_cp_before: m.evalCpBefore !== undefined ? m.evalCpBefore : null,
+                    eval_mate_before: m.evalMateBefore !== undefined ? m.evalMateBefore : null,
                     eval_cp: m.evalCp,
                     eval_mate: m.evalMate,
                     best_move_uci: m.bestMoveUci,
@@ -1197,8 +1208,10 @@
                 move_san: record.san,
                 ply_number: record.plyNumber,
                 classification: record.classification || "Played Move",
-                eval_cp_before: record.evalCpBefore !== undefined ? record.evalCpBefore : record.evalCp,
+                eval_cp_before: record.evalCpBefore !== undefined ? record.evalCpBefore : null,
+                eval_mate_before: record.evalMateBefore !== undefined ? record.evalMateBefore : null,
                 eval_cp_after: record.evalCp,
+                eval_mate_after: record.evalMate !== undefined ? record.evalMate : null,
                 best_move_san: record.bestMoveSan,
                 best_move_uci: record.bestMoveUci,
                 fen_before: record.fenBefore,
@@ -1263,8 +1276,10 @@
                 move_uci: m.uci,
                 fen_before: m.fenBefore,
                 fen_after: m.fenAfter,
-                eval_cp_before: m.evalCpBefore !== undefined ? m.evalCpBefore : m.evalCp,
+                eval_cp_before: m.evalCpBefore !== undefined ? m.evalCpBefore : null,
+                eval_mate_before: m.evalMateBefore !== undefined ? m.evalMateBefore : null,
                 eval_cp_after: m.evalCp,
+                eval_mate_after: m.evalMate !== undefined ? m.evalMate : null,
                 classification: m.classification,
                 best_move_san: m.bestMoveSan,
                 best_move_uci: m.bestMoveUci,
@@ -1792,7 +1807,8 @@
             moveRecords.push({
                 plyNumber: move.ply_number, san: move.move_san, uci: move.move_uci,
                 fenBefore: move.fen_before, fenAfter: move.fen_after,
-                classification: null, evalCp: null, evalMate: null,
+                classification: null, evalCpBefore: null, evalMateBefore: null,
+                evalCp: null, evalMate: null,
                 bestMoveUci: null, bestMoveSan: null,
             });
         }
@@ -1846,6 +1862,8 @@
                 const res = resultMap.get(record.plyNumber);
                 if (res) {
                     record.classification = res.classification;
+                    record.evalCpBefore = res.eval_cp_before;
+                    record.evalMateBefore = res.eval_mate_before;
                     record.evalCp = res.eval_cp_after;
                     record.evalMate = res.eval_mate_after;
                     record.bestMoveUci = res.best_move_uci;
@@ -1871,6 +1889,8 @@
                     // eslint-disable-next-line no-await-in-loop
                     const result = await ChessAPI.analyzeMove(record.fenBefore, record.uci, engineDepth);
                     record.classification = result.classification;
+                    record.evalCpBefore = result.eval_cp_before;
+                    record.evalMateBefore = result.eval_mate_before;
                     record.evalCp = result.eval_cp_after;
                     record.evalMate = result.eval_mate_after;
                     record.bestMoveUci = result.best_move_uci;
@@ -1926,7 +1946,10 @@
             moveRecords.push({
                 plyNumber: m.ply_number, san: m.move_san, uci: m.move_uci,
                 fenBefore: m.fen_before, fenAfter: m.fen_after,
-                classification: m.classification, evalCp: m.eval_cp, evalMate: m.eval_mate,
+                classification: m.classification,
+                evalCpBefore: m.eval_cp_before !== undefined ? m.eval_cp_before : null,
+                evalMateBefore: m.eval_mate_before !== undefined ? m.eval_mate_before : null,
+                evalCp: m.eval_cp, evalMate: m.eval_mate,
                 bestMoveUci: m.best_move_uci, bestMoveSan: null,
                 aiComment: aiComm || null,
             });
@@ -1979,6 +2002,8 @@
                 move_uci: m.uci || m.move_uci || "",
                 fen_before: m.fenBefore || m.fen_before || "",
                 fen_after: m.fenAfter || m.fen_after || "",
+                eval_cp_before: m.evalCpBefore !== undefined ? m.evalCpBefore : null,
+                eval_mate_before: m.evalMateBefore !== undefined ? m.evalMateBefore : null,
                 eval_cp: m.evalCp !== undefined ? m.evalCp : null,
                 eval_mate: m.evalMate !== undefined ? m.evalMate : null,
                 classification: m.classification || null,

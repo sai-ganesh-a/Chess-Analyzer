@@ -219,6 +219,8 @@ def compute_player_dashboard_data(
                     "move_uci": m.move_uci,
                     "fen_before": m.fen_before,
                     "fen_after": m.fen_after,
+                    "eval_cp_before": m.eval_cp_before,
+                    "eval_mate_before": m.eval_mate_before,
                     "eval_cp": m.eval_cp,
                     "eval_mate": m.eval_mate,
                     "best_move_uci": m.best_move_uci,
