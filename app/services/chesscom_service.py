@@ -324,14 +324,17 @@ def import_user_games(user: "User", limit: int = 25) -> dict:
             ng_moves = ng.moves.order_by(Move.ply_number).all()
             if ng_moves and not any(m.classification for m in ng_moves):
                 try:
+                    analyzed_results = analysis_service.analyze_game_sequential(ng_moves)
+                    move_by_ply = {r["ply_number"]: r for r in analyzed_results}
                     for m in ng_moves:
-                        res = analysis_service.analyze_move(m.fen_before, m.move_uci, depth=10)
-                        m.eval_cp_before = res.get("eval_cp_before")
-                        m.eval_mate_before = res.get("eval_mate_before")
-                        m.eval_cp = res.get("eval_cp_after")
-                        m.eval_mate = res.get("eval_mate_after")
-                        m.best_move_uci = res.get("best_move_uci")
-                        m.classification = res.get("classification")
+                        res = move_by_ply.get(m.ply_number)
+                        if res:
+                            m.eval_cp_before = res.get("eval_cp_before")
+                            m.eval_mate_before = res.get("eval_mate_before")
+                            m.eval_cp = res.get("eval_cp_after")
+                            m.eval_mate = res.get("eval_mate_after")
+                            m.best_move_uci = res.get("best_move_uci")
+                            m.classification = res.get("classification")
                     db.session.commit()
                 except Exception as exc:
                     logger.warning("Auto-analysis failed for game %d: %s", ng.id, exc)

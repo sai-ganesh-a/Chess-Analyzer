@@ -61,10 +61,16 @@ class Config:
     # Stockfish engine settings
     STOCKFISH_PATH = _find_stockfish_binary()
     STOCKFISH_DEPTH = int(os.environ.get("STOCKFISH_DEPTH", 16))
-    STOCKFISH_THREADS = int(os.environ.get("STOCKFISH_THREADS", 2))
+    STOCKFISH_THREADS = int(os.environ.get("STOCKFISH_THREADS", 1))
     STOCKFISH_HASH_MB = int(os.environ.get("STOCKFISH_HASH_MB", 128))
     STOCKFISH_MULTIPV = int(os.environ.get("STOCKFISH_MULTIPV", 3))
     STOCKFISH_MOVETIME_MS = int(os.environ.get("STOCKFISH_MOVETIME_MS", 800))
+
+    # Standardized Game Review settings (single source of truth)
+    ANALYSIS_DEPTH = int(os.environ.get("ANALYSIS_DEPTH", STOCKFISH_DEPTH))
+    ANALYSIS_MULTIPV = int(os.environ.get("ANALYSIS_MULTIPV", STOCKFISH_MULTIPV))
+    ANALYSIS_TIMEOUT_MS = int(os.environ.get("ANALYSIS_TIMEOUT_MS", 30000))
+    ANALYSIS_DEBUG = os.environ.get("ANALYSIS_DEBUG", "").lower() in ("1", "true", "yes")
 
     # AI coaching (optional -- feature is disabled gracefully if unset)
     # Uses Google's Gemini API, which has a free tier via Google AI Studio:
@@ -89,6 +95,10 @@ class TestingConfig(Config):
     RATELIMIT_ENABLED = False
     STOCKFISH_MOVETIME_MS = 100
     STOCKFISH_DEPTH = 8
+    STOCKFISH_THREADS = 1
+    ANALYSIS_DEPTH = 8
+    ANALYSIS_MULTIPV = 3
+    ANALYSIS_TIMEOUT_MS = 10000
 
 
 class ProductionConfig(Config):

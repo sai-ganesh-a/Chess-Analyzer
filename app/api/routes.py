@@ -96,7 +96,7 @@ def analyze_game_batch():
     """
     payload = request.get_json(silent=True) or {}
     moves_payload = payload.get("moves", [])
-    depth = payload.get("depth")
+    depth = current_app.config["ANALYSIS_DEPTH"]
 
     if not isinstance(moves_payload, list) or not moves_payload:
         return json_error("A non-empty 'moves' list is required.", 400)
@@ -275,7 +275,7 @@ def analyze_chesscom_recent():
     """
     payload = request.get_json(silent=True) or {}
     limit = min(int(payload.get("limit", 5)), 10)
-    depth = min(int(payload.get("depth", 10)), 14)
+    depth = current_app.config["ANALYSIS_DEPTH"]
 
     games = (
         Game.query.filter_by(user_id=current_user.id)
@@ -295,14 +295,11 @@ def analyze_chesscom_recent():
         if all(m.classification is not None for m in moves):
             continue
 
-        prev_fen = None
-        prev_lines = None
+        analyzed_results = analysis_service.analyze_game_sequential(moves, depth=depth)
+        move_by_ply = {r["ply_number"]: r for r in analyzed_results}
         for m in moves:
-            try:
-                reuse_lines = prev_lines if (prev_fen and prev_fen == m.fen_before) else None
-                res, lines_after = analysis_service._analyze_move_with_lines(
-                    m.fen_before, m.move_uci, depth=depth, lines_before=reuse_lines
-                )
+            res = move_by_ply.get(m.ply_number)
+            if res:
                 m.eval_cp_before = res.get("eval_cp_before")
                 m.eval_mate_before = res.get("eval_mate_before")
                 m.eval_cp = res.get("eval_cp_after")
@@ -310,12 +307,6 @@ def analyze_chesscom_recent():
                 m.best_move_uci = res.get("best_move_uci")
                 m.classification = res.get("classification")
                 total_moves_analyzed += 1
-                prev_fen = res.get("fen_after")
-                prev_lines = lines_after
-            except Exception:
-                prev_fen = None
-                prev_lines = None
-                continue
 
         if not game.owner_side:
             u_chess = (current_user.chess_com_username or "").strip().lower()
@@ -613,8 +604,7 @@ def run_game_review(game_id: int):
     if not moves:
         return json_error("Game has no moves to analyze.", 400)
 
-    payload = request.get_json(silent=True) or {}
-    depth = min(int(payload.get("depth", 12)), 16)
+    depth = current_app.config["ANALYSIS_DEPTH"]
 
     # Resolve owner_side if not set
     if not game.owner_side:
@@ -627,26 +617,17 @@ def run_game_review(game_id: int):
         elif (u_chess and u_chess in b_lower) or (u_name and u_name in b_lower):
             game.owner_side = "black"
 
-    prev_fen = None
-    prev_lines = None
+    analyzed_results = analysis_service.analyze_game_sequential(moves, depth=depth)
+    move_by_ply = {r["ply_number"]: r for r in analyzed_results}
     for m in moves:
-        try:
-            reuse_lines = prev_lines if (prev_fen and prev_fen == m.fen_before) else None
-            res, lines_after = analysis_service._analyze_move_with_lines(
-                m.fen_before, m.move_uci, depth=depth, lines_before=reuse_lines
-            )
+        res = move_by_ply.get(m.ply_number)
+        if res:
             m.eval_cp_before = res.get("eval_cp_before")
             m.eval_mate_before = res.get("eval_mate_before")
             m.eval_cp = res.get("eval_cp_after")
             m.eval_mate = res.get("eval_mate_after")
             m.best_move_uci = res.get("best_move_uci")
             m.classification = res.get("classification")
-            prev_fen = res.get("fen_after")
-            prev_lines = lines_after
-        except Exception as exc:
-            logger.warning("Error evaluating move ply %d: %s", m.ply_number, exc)
-            prev_fen = None
-            prev_lines = None
 
     db.session.commit()
 

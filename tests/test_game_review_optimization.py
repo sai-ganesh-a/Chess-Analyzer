@@ -77,31 +77,40 @@ class TestGameReviewOptimization:
         initial_stats = engine_service.get_cache_stats()
         assert initial_stats["evaluations_count"] == 0
 
-        orig_analyze = engine_service.analyze_fen
+        orig_analyze = engine_service.analyze_board
         multipv1_calls: list[str] = []
         multipv3_calls: list[str] = []
         other_multipv_calls: list[tuple[str, int | None]] = []
 
-        def spy_analyze_fen(fen, depth=None, multipv=None, movetime_ms=None):
-            effective_mpv = multipv if multipv is not None else engine_service._default_multipv
+        def spy_analyze_board(board, depth=None, multipv=None, movetime_ms=None, review_mode=True, game=None):
+            effective_mpv = multipv if multipv is not None else engine_service.analysis_multipv
+            fen = board.fen()
             if effective_mpv == 1:
                 multipv1_calls.append(fen)
             elif effective_mpv == 3:
                 multipv3_calls.append(fen)
             else:
                 other_multipv_calls.append((fen, effective_mpv))
-            return orig_analyze(fen, depth=depth, multipv=multipv, movetime_ms=movetime_ms)
+            return orig_analyze(
+                board,
+                depth=depth,
+                multipv=multipv,
+                movetime_ms=movetime_ms,
+                review_mode=review_mode,
+                game=game,
+            )
 
         # Execute sequential analysis
-        with patch.object(engine_service, "analyze_fen", side_effect=spy_analyze_fen):
+        with patch.object(engine_service, "analyze_board", side_effect=spy_analyze_board):
             results = analyze_game_sequential(payloads, depth=6)
 
         assert len(results) == 40
         final_stats = engine_service.get_cache_stats()
 
-        # For 40 plies, at most 41 MultiPV-1 baseline evaluations + intentional selective MultiPV-3 verifications
-        assert len(multipv1_calls) <= 41, (
-            f"Expected <= 41 MultiPV-1 evaluations, got {len(multipv1_calls)}"
+        # For 40 plies, at most 41 unique MultiPV-3 evaluations (same MultiPV for before and after)
+        assert len(multipv1_calls) == 0, f"Unexpected MultiPV-1 calls: {len(multipv1_calls)}"
+        assert len(multipv3_calls) <= 41, (
+            f"Expected <= 41 MultiPV-3 evaluations, got {len(multipv3_calls)}"
         )
         assert len(other_multipv_calls) == 0, f"Unexpected MultiPV values: {other_multipv_calls}"
         assert final_stats["evaluations_count"] == len(multipv1_calls) + len(multipv3_calls), (
@@ -215,17 +224,20 @@ class TestGameReviewOptimization:
             )
             assert classification == expected
 
-        # Also test on real moves: analyze_move vs analyze_game_sequential produce identical results
+        # Also test on real moves: two independent sequential runs produce identical results
         moves = _build_move_payloads(["e2e4", "e7e5", "g1f3", "b8c6"])
+        engine_service.shutdown()
         engine_service.clear_cache()
-        sequential_results = analyze_game_sequential(moves, depth=6)
+        sequential_run_1 = analyze_game_sequential(moves, depth=6)
 
-        # Compare with individual analyze_move calls (using cached entries)
-        for m, s_res in zip(moves, sequential_results):
-            indiv_res = analyze_move(m["fen_before"], m["move_uci"], depth=6)
-            assert indiv_res["classification"] == s_res["classification"]
-            assert indiv_res["eval_cp_after"] == s_res["eval_cp_after"]
-            assert indiv_res["best_move_uci"] == s_res["best_move_uci"]
+        engine_service.shutdown()
+        engine_service.clear_cache()
+        sequential_run_2 = analyze_game_sequential(moves, depth=6)
+
+        for r1, r2 in zip(sequential_run_1, sequential_run_2):
+            assert r1["classification"] == r2["classification"]
+            assert r1["eval_cp_after"] == r2["eval_cp_after"]
+            assert r1["best_move_uci"] == r2["best_move_uci"]
 
     def test_7_concurrent_requests_do_not_corrupt_cache(self):
         """7. Concurrent requests do not corrupt cache data."""

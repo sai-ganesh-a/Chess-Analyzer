@@ -71,10 +71,14 @@ class EngineService:
         self._configured_options: dict = {}
         self._default_depth: int = 16
         self._default_multipv: int = 3
-        self._default_movetime_ms: int = 1000
+        self._default_movetime_ms: int = 800
+        self._analysis_depth: int = 16
+        self._analysis_multipv: int = 3
+        self._analysis_timeout_ms: int = 30000
+        self._analysis_debug: bool = False
 
         # Thread-safe bounded in-memory LRU position cache
-        self._cache: collections.OrderedDict[tuple[str, int, int], list[EngineLine]] = collections.OrderedDict()
+        self._cache: collections.OrderedDict[tuple, list[EngineLine]] = collections.OrderedDict()
         self._cache_lock = threading.Lock()
         self._cache_maxsize: int = cache_maxsize
         self._cache_hits: int = 0
@@ -91,7 +95,19 @@ class EngineService:
         self._default_depth = app.config["STOCKFISH_DEPTH"]
         self._default_multipv = app.config["STOCKFISH_MULTIPV"]
         self._default_movetime_ms = app.config["STOCKFISH_MOVETIME_MS"]
+        self._analysis_depth = app.config.get("ANALYSIS_DEPTH", self._default_depth)
+        self._analysis_multipv = app.config.get("ANALYSIS_MULTIPV", self._default_multipv)
+        self._analysis_timeout_ms = app.config.get("ANALYSIS_TIMEOUT_MS", 30000)
+        self._analysis_debug = bool(app.config.get("ANALYSIS_DEBUG", False))
         self._cache_maxsize = app.config.get("STOCKFISH_CACHE_MAXSIZE", self._cache_maxsize)
+
+    @property
+    def analysis_depth(self) -> int:
+        return self._analysis_depth
+
+    @property
+    def analysis_multipv(self) -> int:
+        return self._analysis_multipv
 
     def _ensure_started(self) -> chess.engine.SimpleEngine:
         if self._engine is not None:
@@ -132,6 +148,8 @@ class EngineService:
         depth: int | None = None,
         multipv: int | None = None,
         movetime_ms: int | None = None,
+        review_mode: bool = True,
+        game: object | None = None,
     ) -> list[EngineLine]:
         """
         Analyze a FEN position and return up to ``multipv`` engine lines,
@@ -141,13 +159,48 @@ class EngineService:
             board = chess.Board(fen)
         except ValueError as exc:
             raise ValueError(f"Invalid FEN: {fen}") from exc
+        return self.analyze_board(
+            board,
+            depth=depth,
+            multipv=multipv,
+            movetime_ms=movetime_ms,
+            review_mode=review_mode,
+            game=game,
+        )
 
-        depth = depth or self._default_depth
-        multipv = multipv or self._default_multipv
-        movetime_ms = movetime_ms or self._default_movetime_ms
+    def analyze_board(
+        self,
+        board: chess.Board,
+        depth: int | None = None,
+        multipv: int | None = None,
+        movetime_ms: int | None = None,
+        review_mode: bool = True,
+        game: object | None = None,
+    ) -> list[EngineLine]:
+        """
+        Analyze a python-chess Board (preserving move_stack for repetition / 50-move
+        awareness) and return up to ``multipv`` engine lines from White's perspective.
+        """
+        if review_mode:
+            depth = depth or self._analysis_depth
+            multipv = multipv or self._analysis_multipv
+            timeout_ms = movetime_ms or self._analysis_timeout_ms
+        else:
+            depth = depth or self._default_depth
+            multipv = multipv or self._default_multipv
+            timeout_ms = movetime_ms or self._default_movetime_ms
 
-        # Check in-memory thread-safe LRU cache first
-        cache_key = (board.fen(), depth, multipv, movetime_ms)
+        # Include repetition / halfmove history context in the cache key so isolated FENs
+        # and history-backed boards with repetition threats do not collide.
+        history_tail = tuple(m.uci() for m in board.move_stack[-8:])
+        cache_key = (
+            board.fen(),
+            history_tail,
+            board.is_repetition(2),
+            depth,
+            multipv,
+            timeout_ms,
+        )
         with self._cache_lock:
             if cache_key in self._cache:
                 self._cache.move_to_end(cache_key)
@@ -191,16 +244,16 @@ class EngineService:
                     self._cache.popitem(last=False)
             return [terminal_line]
 
-        limit = chess.engine.Limit(depth=depth, time=movetime_ms / 1000.0)
+        limit = chess.engine.Limit(depth=depth, time=timeout_ms / 1000.0)
 
         with self._lock:
             try:
                 engine = self._ensure_started()
-                infos = engine.analyse(board, limit, multipv=multipv)
+                infos = engine.analyse(board, limit, multipv=multipv, game=game)
             except (chess.engine.EngineTerminatedError, BrokenPipeError):
                 logger.warning("Engine process died mid-analysis; restarting")
                 engine = self._restart()
-                infos = engine.analyse(board, limit, multipv=multipv)
+                infos = engine.analyse(board, limit, multipv=multipv, game=game)
 
         if isinstance(infos, dict):
             infos = [infos]
@@ -208,6 +261,32 @@ class EngineService:
         lines: list[EngineLine] = []
         for rank, info in enumerate(infos, start=1):
             lines.append(self._info_to_line(board, info, rank))
+
+        if lines:
+            top = lines[0]
+            logger.info(
+                "Engine analysis: depth=%d/%d multipv=%d nodes=%d time_ms=%d fen=%s",
+                top.depth,
+                depth,
+                multipv,
+                top.nodes,
+                top.thinking_time_ms,
+                board.fen(),
+            )
+            if self._analysis_debug:
+                print(
+                    f"[ANALYSIS_DEBUG] depth={top.depth}/{depth} multipv={multipv} "
+                    f"nodes={top.nodes} time_ms={top.thinking_time_ms} fen={board.fen()}"
+                )
+            if top.depth < depth and top.thinking_time_ms >= int(timeout_ms * 0.90) and top.eval_mate is None:
+                logger.warning(
+                    "Engine safety timeout triggered (%dms/%dms) before reaching target depth %d (reached %d) on %s",
+                    top.thinking_time_ms,
+                    timeout_ms,
+                    depth,
+                    top.depth,
+                    board.fen(),
+                )
 
         # Store in LRU cache with eviction if exceeding maxsize
         with self._cache_lock:
@@ -239,8 +318,8 @@ class EngineService:
             self._evaluations_count = 0
 
     def best_move(self, fen: str, movetime_ms: int | None = None) -> dict | None:
-        """Return only the single best move (fast path) for a position."""
-        lines = self.analyze_fen(fen, multipv=1, movetime_ms=movetime_ms)
+        """Quick-play helper: return only the single best move (not used for saved game reviews)."""
+        lines = self.analyze_fen(fen, multipv=1, movetime_ms=movetime_ms, review_mode=False)
         return lines[0].to_dict() if lines else None
 
     @staticmethod

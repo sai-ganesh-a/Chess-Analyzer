@@ -775,17 +775,28 @@ def _analyze_move_with_lines(
     move_uci: str,
     depth: int | None = None,
     lines_before: list[EngineLine] | None = None,
+    board_before: chess.Board | None = None,
+    multipv: int | None = None,
+    game: object | None = None,
 ) -> tuple[dict, list[EngineLine]]:
     """
     Internal helper that analyzes a move and returns both the move analysis
     dict and the resulting position's engine lines (to allow chaining evaluations).
     """
-    board_before = chess.Board(fen_before)
+    depth = depth or engine_service.analysis_depth
+    multipv = multipv or engine_service.analysis_multipv
+
+    if board_before is None:
+        board_before = chess.Board(fen_before)
+    else:
+        board_before = board_before.copy()
     white_to_move = board_before.turn == chess.WHITE
     legal_move_count = board_before.legal_moves.count()
 
     if lines_before is None:
-        lines_before = engine_service.analyze_fen(fen_before, depth=depth, multipv=1)
+        lines_before = engine_service.analyze_board(
+            board_before, depth=depth, multipv=multipv, game=game
+        )
 
     best_before = lines_before[0] if lines_before else None
     eval_cp_before_w = best_before.eval_cp if best_before else None
@@ -829,7 +840,7 @@ def _analyze_move_with_lines(
                 eval_mate=0,
                 best_move_uci=None,
                 best_move_san=None,
-                depth=depth or 16,
+                depth=depth,
             )
         ]
         best_after = lines_after[0]
@@ -845,12 +856,14 @@ def _analyze_move_with_lines(
                 eval_mate=None,
                 best_move_uci=None,
                 best_move_san=None,
-                depth=depth or 16,
+                depth=depth,
             )
         ]
         best_after = lines_after[0]
     else:
-        lines_after = engine_service.analyze_fen(fen_after, depth=depth, multipv=1)
+        lines_after = engine_service.analyze_board(
+            board_after, depth=depth, multipv=multipv, game=game
+        )
         best_after = lines_after[0] if lines_after else None
         eval_cp_after_w = best_after.eval_cp if best_after else None
         eval_mate_after_w = best_after.eval_mate if best_after else None
@@ -869,18 +882,23 @@ def _analyze_move_with_lines(
 
     ply_number = 2 * (board_before.fullmove_number - 1) + (1 if white_to_move else 2)
 
-    # Phase 9 - Stage 2C-7B-2: Selective MultiPV-3 analysis for Great Move candidate verification
+    # Phase 9 - Stage 2C-7B-2: MultiPV-3 analysis for Great Move candidate verification
     multipv_lines = None
     if best_before and move_uci == best_before.best_move_uci:
         if (
             _is_gate_a1_candidate(board_before, move_uci, best_before, cp_before, mate_before_mover)
             or _is_gate_a2_candidate(board_before, move_uci, best_before, cp_before, mate_before_mover)
         ):
-            try:
-                multipv_lines = engine_service.analyze_fen(fen_before, depth=depth, multipv=3)
-            except Exception as exc:
-                logger.warning("Selective MultiPV analysis failed: %s", exc)
-                multipv_lines = None
+            if len(lines_before) >= 3:
+                multipv_lines = lines_before
+            else:
+                try:
+                    multipv_lines = engine_service.analyze_board(
+                        board_before, depth=depth, multipv=3, game=game
+                    )
+                except Exception as exc:
+                    logger.warning("Selective MultiPV analysis failed: %s", exc)
+                    multipv_lines = None
 
     classification = classify_move(
         cp_before=cp_before,
@@ -938,16 +956,19 @@ def analyze_move(
 def analyze_game_sequential(
     moves: list[dict | Any],
     depth: int | None = None,
+    multipv: int | None = None,
 ) -> list[dict]:
     """
     Sequentially analyze a series of consecutive moves in a game.
-    Evaluates the starting position once, and reuses the resulting evaluation
-    as the 'before' evaluation for the next move, guaranteeing at most N + 1
-    engine evaluations for an N-ply game.
+    Preserves real move history (move_stack) for repetition / 50-move awareness,
+    sends a fresh game token so Stockfish resets hash (ucinewgame) per game,
+    and reuses the resulting evaluation as the 'before' evaluation for the next move.
     """
     results: list[dict] = []
     prev_fen: str | None = None
     prev_lines: list[EngineLine] | None = None
+    history_board: chess.Board | None = None
+    game_token = object()
 
     for item in moves:
         if isinstance(item, dict):
@@ -960,6 +981,7 @@ def analyze_game_sequential(
         if not fen_before or not move_uci:
             prev_fen = None
             prev_lines = None
+            history_board = None
             continue
 
         try:
@@ -974,19 +996,27 @@ def analyze_game_sequential(
                     except ValueError:
                         pass
 
+            if history_board is None or history_board.fen() != chess.Board(fen_before).fen():
+                history_board = chess.Board(fen_before)
+
             res, lines_after = _analyze_move_with_lines(
                 fen_before=fen_before,
                 move_uci=move_uci,
                 depth=depth,
                 lines_before=reuse_lines,
+                board_before=history_board,
+                multipv=multipv,
+                game=game_token,
             )
             results.append(res)
+            history_board.push(chess.Move.from_uci(move_uci))
             prev_fen = res["fen_after"]
             prev_lines = lines_after
         except Exception as exc:
             logger.warning("Error evaluating move '%s' on '%s': %s", move_uci, fen_before, exc)
             prev_fen = None
             prev_lines = None
+            history_board = None
             continue
 
     return results
