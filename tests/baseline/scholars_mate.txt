@@ -1,0 +1,12 @@
+ply | side  | played (SAN) | best (SAN) | eval_before | eval_after | loss_cp | delta_win% | classification | accuracy_of_move
+-----------------------------------------------------------------------------------------------------------------------------
+  1 | White | e4           | e4         |         +31 |        +31 |       0 |      0.00% | Best           |           100.0%
+  2 | Black | e5           | e6         |         +31 |        +23 |       0 |      0.00% | Book Move      |           100.0%
+  3 | White | Bc4          | Nf3        |         +23 |          0 |      23 |      2.12% | Book Move      |           100.0%
+  4 | Black | Nc6          | Nf6        |           0 |        +11 |      11 |      1.01% | Book Move      |           100.0%
+  5 | White | Qh5          | Nf3        |         +11 |        -28 |      39 |      3.59% | Good           |            85.1%
+  6 | Black | Nf6          | g6         |         -28 |         #1 |    3018 |     52.58% | Blunder        |             7.3%
+  7 | White | Qxf7#        | Qxf7#      |          #1 |         #0 |       0 |      0.00% | Best           |           100.0%
+-----------------------------------------------------------------------------------------------------------------------------
+White: accuracy=96.3%, ACPL=15.5, moves_analyzed=4
+Black: accuracy=69.1%, ACPL=337.0, moves_analyzed=3

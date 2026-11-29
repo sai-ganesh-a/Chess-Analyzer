@@ -1,0 +1,9 @@
+ply | side  | played (SAN) | best (SAN) | eval_before | eval_after | loss_cp | delta_win% | classification | accuracy_of_move
+-----------------------------------------------------------------------------------------------------------------------------
+  1 | White | f3           | e4         |         +28 |        -66 |      94 |      8.62% | Inaccuracy     |            67.7%
+  2 | Black | e5           | e5         |         -66 |        -65 |       1 |      0.09% | Best           |           100.0%
+  3 | White | g4           | Nc3        |         -65 |        #-1 |    2925 |     44.05% | Blunder        |            12.0%
+  4 | Black | Qh4#         | Qh4#       |         #-1 |         #0 |       0 |      0.00% | Best           |           100.0%
+-----------------------------------------------------------------------------------------------------------------------------
+White: accuracy=39.9%, ACPL=547.0, moves_analyzed=2
+Black: accuracy=100.0%, ACPL=0.5, moves_analyzed=2

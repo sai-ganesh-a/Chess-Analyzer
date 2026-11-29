@@ -1,0 +1,78 @@
+{
+  "rows": [
+    {
+      "ply": 1,
+      "side": "White",
+      "played_san": "f3",
+      "best_san": "e4",
+      "eval_before": "+28",
+      "eval_after": "-66",
+      "eval_cp_before": 28,
+      "eval_mate_before": null,
+      "eval_cp_after": -66,
+      "eval_mate_after": null,
+      "loss_cp": 94,
+      "delta_win_pct": 8.62,
+      "classification": "Inaccuracy",
+      "accuracy_of_move": 67.7
+    },
+    {
+      "ply": 2,
+      "side": "Black",
+      "played_san": "e5",
+      "best_san": "e5",
+      "eval_before": "-66",
+      "eval_after": "-65",
+      "eval_cp_before": -66,
+      "eval_mate_before": null,
+      "eval_cp_after": -65,
+      "eval_mate_after": null,
+      "loss_cp": 1,
+      "delta_win_pct": 0.09,
+      "classification": "Best",
+      "accuracy_of_move": 100.0
+    },
+    {
+      "ply": 3,
+      "side": "White",
+      "played_san": "g4",
+      "best_san": "Nc3",
+      "eval_before": "-65",
+      "eval_after": "#-1",
+      "eval_cp_before": -65,
+      "eval_mate_before": null,
+      "eval_cp_after": null,
+      "eval_mate_after": -1,
+      "loss_cp": 2925,
+      "delta_win_pct": 44.05,
+      "classification": "Blunder",
+      "accuracy_of_move": 12.0
+    },
+    {
+      "ply": 4,
+      "side": "Black",
+      "played_san": "Qh4#",
+      "best_san": "Qh4#",
+      "eval_before": "#-1",
+      "eval_after": "#0",
+      "eval_cp_before": null,
+      "eval_mate_before": -1,
+      "eval_cp_after": null,
+      "eval_mate_after": 0,
+      "loss_cp": 0,
+      "delta_win_pct": 0.0,
+      "classification": "Best",
+      "accuracy_of_move": 100.0
+    }
+  ],
+  "white": {
+    "accuracy": 39.9,
+    "moves_analyzed": 2,
+    "acpl": 547.0
+  },
+  "black": {
+    "accuracy": 100.0,
+    "moves_analyzed": 2,
+    "acpl": 0.5
+  }
+}

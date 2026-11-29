@@ -1,0 +1,29 @@
+ply | side  | played (SAN) | best (SAN) | eval_before | eval_after | loss_cp | delta_win% | classification | accuracy_of_move
+-----------------------------------------------------------------------------------------------------------------------------
+  1 | White | e4           | e4         |         +33 |        +33 |       0 |      0.00% | Best           |           100.0%
+  2 | Black | e5           | e5         |         +33 |        +21 |       0 |      0.00% | Best           |           100.0%
+  3 | White | Nf3          | Nf3        |         +21 |        +19 |       2 |      0.18% | Best           |           100.0%
+  4 | Black | Nc6          | Nc6        |         +19 |        +21 |       2 |      0.18% | Best           |           100.0%
+  5 | White | Bc4          | Bb5        |         +21 |        +14 |       7 |      0.64% | Book Move      |           100.0%
+  6 | Black | Nf6          | Nf6        |         +14 |        +22 |       8 |      0.74% | Best           |           100.0%
+  7 | White | Ng5          | d3         |         +22 |        +14 |       8 |      0.74% | Book Move      |           100.0%
+  8 | Black | d5           | d5         |         +14 |        +16 |       2 |      0.18% | Best           |           100.0%
+  9 | White | exd5         | exd5       |         +16 |        +10 |       6 |      0.55% | Best           |           100.0%
+ 10 | Black | Nxd5         | Na5        |         +10 |        +95 |      85 |      7.74% | Inaccuracy     |            70.5%
+ 11 | White | Nxf7         | Nxf7       |         +95 |       +105 |       0 |      0.00% | Best           |           100.0%
+ 12 | Black | Kxf7         | Kxf7       |        +105 |       +105 |       0 |      0.00% | Best           |           100.0%
+ 13 | White | Qf3+         | Qf3+       |        +105 |        +99 |       6 |      0.53% | Best           |           100.0%
+ 14 | Black | Ke6          | Ke6        |         +99 |        +97 |       0 |      0.00% | Best           |           100.0%
+ 15 | White | Nc3          | Nc3        |         +97 |        +90 |       7 |      0.63% | Best           |           100.0%
+ 16 | Black | Nb4          | Nb4        |         +90 |        +89 |       0 |      0.00% | Best           |           100.0%
+ 17 | White | Qe4          | O-O        |         +89 |        -61 |     150 |     13.71% | Mistake        |            53.6%
+ 18 | Black | c6           | c6         |         -61 |        -74 |       0 |      0.00% | Best           |           100.0%
+ 19 | White | a3           | a3         |         -74 |        -69 |       0 |      0.00% | Best           |           100.0%
+ 20 | Black | Na6          | Na6        |         -69 |        -40 |      29 |      2.64% | Best           |           100.0%
+ 21 | White | d4           | d4         |         -40 |        -45 |       5 |      0.46% | Best           |           100.0%
+ 22 | Black | Nc7          | Nc7        |         -45 |        -73 |       0 |      0.00% | Best           |           100.0%
+ 23 | White | Qxe5+        | Bf4        |         -73 |       -212 |     139 |     11.90% | Inaccuracy     |            58.3%
+ 24 | Black | Kf7          | Kf7        |        -212 |       -244 |       0 |      0.00% | Best           |           100.0%
+-----------------------------------------------------------------------------------------------------------------------------
+White: accuracy=92.7%, ACPL=27.5, moves_analyzed=12
+Black: accuracy=97.5%, ACPL=10.5, moves_analyzed=12
