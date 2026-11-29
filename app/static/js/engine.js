@@ -178,3 +178,18 @@ const ChessAPI = {
     },
 };
 
+/**
+ * Determine the winner of a checkmate position from the FEN AFTER the mating move.
+ * The side to move in that FEN is the mated side, so the winner is the opposite color.
+ * Returns "white", "black", or null if the FEN cannot be parsed.
+ */
+function checkmateWinnerFromFen(fen) {
+    if (!fen || typeof fen !== "string") return null;
+    const parts = fen.trim().split(/\s+/);
+    if (parts.length < 2) return null;
+    const activeColor = parts[1].toLowerCase();
+    if (activeColor === "b") return "white";
+    if (activeColor === "w") return "black";
+    return null;
+}
+

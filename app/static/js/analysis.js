@@ -624,7 +624,7 @@
             moveLabel.textContent = `Move ${moveNumber} (${sideStr}): ${record.san}`;
         }
         if (playedMoveEl) playedMoveEl.textContent = record.san;
-        if (evalAfterEl) evalAfterEl.textContent = formatEval(record.evalCp, record.evalMate);
+        if (evalAfterEl) evalAfterEl.textContent = formatEval(record.evalCp, record.evalMate, record.fenAfter);
         if (evalBeforeEl) {
             const evalBefore = record.evalCpBefore !== undefined ? record.evalCpBefore : record.evalCp;
             evalBeforeEl.textContent = `Before move: ${formatEval(evalBefore, null)}`;
@@ -694,7 +694,7 @@
         }).catch((err) => {
             if (ui.loadingEl) ui.loadingEl.classList.add("d-none");
             if (ui.coachStatusEl) ui.coachStatusEl.textContent = "Engine Fallback";
-            if (ui.bestEvalEl) ui.bestEvalEl.textContent = formatEval(record.evalCp, record.evalMate);
+            if (ui.bestEvalEl) ui.bestEvalEl.textContent = formatEval(record.evalCp, record.evalMate, record.fenAfter);
             if (ui.cplLossEl) ui.cplLossEl.textContent = "Loss calculated";
 
             if (record.bestMoveSan) {
@@ -1377,7 +1377,7 @@
         try {
             const result = await ChessAPI.analyze(fen, engineDepth, engineMultiPv);
             if (fen !== board.getFen()) return; // Discard stale analysis if board moved while in-flight
-            updateEvalBar(result.engine_lines[0]);
+            updateEvalBar(result.engine_lines[0], fen);
             renderEngineLines(result.engine_lines, fen);
             updateOpeningPanel(result.opening);
             updatePositionPanel(result.position_flags, result.material);
@@ -1395,25 +1395,22 @@
         }
     }
 
-    function updateEvalBar(topLine) {
+    function updateEvalBar(topLine, fen = null) {
         if (!topLine) return;
-        const pct = evalBarPercentage(topLine.eval_cp, topLine.eval_mate);
+        const targetFen = fen || (typeof board !== "undefined" && board.getFen ? board.getFen() : null);
+        const pct = evalBarPercentage(topLine.eval_cp, topLine.eval_mate, 1000, targetFen);
         els.evalBarWhite.style.height = `${pct}%`;
-        els.evalBarLabel.textContent = formatEval(topLine.eval_cp, topLine.eval_mate);
+        els.evalBarLabel.textContent = formatEval(topLine.eval_cp, topLine.eval_mate, targetFen);
     }
 
-    function evalBarPercentage(evalCp, evalMate, clamp = 1000) {
+    function evalBarPercentage(evalCp, evalMate, clamp = 1000, fen = null) {
         if (evalMate !== null && evalMate !== undefined) {
             if (evalMate === 0) {
-                try {
-                    const currentFen = (typeof board !== "undefined" && board.getFen) ? board.getFen() : "";
-                    const activeColor = currentFen.split(" ")[1];
-                    // If Black is to move in checkmate, White delivered mate (100% White)
-                    // If White is to move in checkmate, Black delivered mate (0% White)
-                    return activeColor === "w" ? 0 : 100;
-                } catch (e) {
-                    return 100;
-                }
+                const targetFen = fen || (typeof board !== "undefined" && board.getFen ? board.getFen() : null);
+                const winner = checkmateWinnerFromFen(targetFen);
+                if (winner === "white") return 100;
+                if (winner === "black") return 0;
+                return 50;
             }
             return evalMate > 0 ? 100 : 0;
         }
@@ -1422,9 +1419,15 @@
         return 50 + (clamped / clamp) * 50;
     }
 
-    function formatEval(evalCp, evalMate) {
+    function formatEval(evalCp, evalMate, fen = null) {
         if (evalMate !== null && evalMate !== undefined) {
-            if (evalMate === 0) return "Checkmate";
+            if (evalMate === 0) {
+                const targetFen = fen || (typeof board !== "undefined" && board.getFen ? board.getFen() : null);
+                const winner = checkmateWinnerFromFen(targetFen);
+                if (winner === "white") return "1-0";
+                if (winner === "black") return "0-1";
+                return "Checkmate";
+            }
             return `#${evalMate}`;
         }
         if (evalCp === null || evalCp === undefined) return "0.00";
@@ -1440,9 +1443,9 @@
             row.className = "engine-line";
 
             const pill = document.createElement("span");
-            const pct = evalBarPercentage(line.eval_cp, line.eval_mate);
+            const pct = evalBarPercentage(line.eval_cp, line.eval_mate, 1000, fen);
             pill.className = `eval-pill ${pct >= 50 ? "positive" : "negative"}`;
-            pill.textContent = formatEval(line.eval_cp, line.eval_mate);
+            pill.textContent = formatEval(line.eval_cp, line.eval_mate, fen);
             row.appendChild(pill);
 
             const pv = document.createElement("span");
@@ -1545,9 +1548,23 @@
 
         moveRecords.forEach((m) => {
             labels.push(m.plyNumber);
-            const value = m.evalMate !== null && m.evalMate !== undefined
-                ? (m.evalMate > 0 ? 8 : -8)
-                : ((m.evalCp || 0) / 100);
+            let value = 0;
+            if (m.evalMate !== null && m.evalMate !== undefined) {
+                if (m.evalMate === 0) {
+                    const winner = checkmateWinnerFromFen(m.fenAfter);
+                    if (winner === "white") {
+                        value = 8;
+                    } else if (winner === "black") {
+                        value = -8;
+                    } else {
+                        value = (m.plyNumber % 2 === 1) ? 8 : -8;
+                    }
+                } else {
+                    value = m.evalMate > 0 ? 8 : -8;
+                }
+            } else {
+                value = (m.evalCp || 0) / 100;
+            }
             data.push(value);
         });
 

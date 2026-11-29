@@ -15,16 +15,23 @@ const vm = require('vm');
 
 console.log('--- Step 1: Testing analysis.js evalBarPercentage & formatEval ---');
 const analysisJsPath = path.join(__dirname, '..', 'app', 'static', 'js', 'analysis.js');
+const engineJsPath = path.join(__dirname, '..', 'app', 'static', 'js', 'engine.js');
 assert.ok(fs.existsSync(analysisJsPath), 'analysis.js must exist');
+assert.ok(fs.existsSync(engineJsPath), 'engine.js must exist');
 const analysisJsContent = fs.readFileSync(analysisJsPath, 'utf8');
+const engineJsContent = fs.readFileSync(engineJsPath, 'utf8');
 
-// Extract the evalBarPercentage and formatEval functions from analysis.js
+// Extract the checkmateWinnerFromFen, evalBarPercentage, and formatEval functions
 const sandbox = {
     board: {
         getFen: () => 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1'
     }
 };
 vm.createContext(sandbox);
+
+const winnerHelperMatch = engineJsContent.match(/function checkmateWinnerFromFen\([\s\S]*?\n\}/);
+assert.ok(winnerHelperMatch, 'checkmateWinnerFromFen function definition found in engine.js');
+vm.runInContext(winnerHelperMatch[0], sandbox);
 
 // Match evalBarPercentage function definition
 const evalBarMatch = analysisJsContent.match(/function evalBarPercentage\([\s\S]*?\n    \}/);
@@ -54,7 +61,10 @@ assert.strictEqual(sandbox.evalBarPercentage(100, null), 55, '+100 cp must be 55
 assert.strictEqual(sandbox.evalBarPercentage(-100, null), 45, '-100 cp must be 45%');
 
 // 5. formatEval
-assert.strictEqual(sandbox.formatEval(null, 0), 'Checkmate', 'formatEval with evalMate === 0 must return "Checkmate"');
+assert.strictEqual(sandbox.formatEval(null, 0, 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4'), '1-0', 'formatEval with White mate must return "1-0"');
+assert.strictEqual(sandbox.formatEval(null, 0, 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'), '0-1', 'formatEval with Black mate must return "0-1"');
+sandbox.board.getFen = () => '';
+assert.strictEqual(sandbox.formatEval(null, 0, ''), 'Checkmate', 'formatEval with evalMate === 0 and no FEN must return "Checkmate"');
 assert.strictEqual(sandbox.formatEval(null, 2), '#2', 'formatEval with evalMate = 2 must return "#2"');
 assert.strictEqual(sandbox.formatEval(null, -1), '#-1', 'formatEval with evalMate = -1 must return "#-1"');
 assert.strictEqual(sandbox.formatEval(150, null), '+1.50', 'formatEval with +150 cp must return "+1.50"');

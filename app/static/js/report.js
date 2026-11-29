@@ -470,7 +470,14 @@
             let val = 0;
             if (m.eval_mate !== null && m.eval_mate !== undefined) {
                 if (m.eval_mate === 0) {
-                    val = (m.ply_number % 2 === 1) ? 8 : -8;
+                    const winner = checkmateWinnerFromFen(m.fen_after);
+                    if (winner === "white") {
+                        val = 8;
+                    } else if (winner === "black") {
+                        val = -8;
+                    } else {
+                        val = (m.ply_number % 2 === 1) ? 8 : -8;
+                    }
                 } else {
                     val = m.eval_mate > 0 ? 8 : -8;
                 }
@@ -608,7 +615,8 @@
             let evalText = "—";
             if (m.eval_mate !== null && m.eval_mate !== undefined) {
                 if (m.eval_mate === 0) {
-                    evalText = "Checkmate";
+                    const winner = checkmateWinnerFromFen(m.fen_after);
+                    evalText = winner === "white" ? "1-0" : (winner === "black" ? "0-1" : "Checkmate");
                 } else if (m.eval_mate > 0) {
                     evalText = `M${m.eval_mate}`;
                 } else {
