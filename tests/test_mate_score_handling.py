@@ -324,7 +324,7 @@ class TestMateScoreHandling:
         # Standard moves without mate scores continue to classify correctly
         assert classify_move(50, 50, "e2e4", "e2e4", False, 1) == "Best"
         assert classify_move(100, 100, "e2e4", "e2e4", True, 1) == "Forced Move"
-        assert classify_move(50, 40, "g1f3", "d2d4", False, 2) == "Book Move"
+        assert classify_move(50, 40, "g1f3", "d2d4", False, 2) == "Excellent"
         assert classify_move(50, 35, "g1f3", "d2d4", False, 15) == "Excellent"
         assert classify_move(50, 0, "g1f3", "d2d4", False, 15) == "Good"
         assert classify_move(100, 0, "g1f3", "d2d4", False, 15) == "Inaccuracy"

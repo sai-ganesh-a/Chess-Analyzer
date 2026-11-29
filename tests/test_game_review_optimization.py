@@ -211,7 +211,7 @@ class TestGameReviewOptimization:
             (50, 50, "e2e4", "e2e4", False, 1, "Best"),
             (0, -300, "e7e5", "g8f6", False, 12, "Blunder"),
             (100, 260, "d1h5", "d1h5", False, 15, "Best"),
-            (50, 35, "g1f3", "d2d4", False, 3, "Book Move"),
+            (50, 35, "g1f3", "d2d4", False, 3, "Excellent"),
             (0, 0, "h8h7", "h8h7", True, 20, "Forced Move"),
         ]:
             classification = classify_move(

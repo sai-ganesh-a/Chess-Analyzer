@@ -71,6 +71,7 @@ class Config:
     ANALYSIS_MULTIPV = int(os.environ.get("ANALYSIS_MULTIPV", STOCKFISH_MULTIPV))
     ANALYSIS_TIMEOUT_MS = int(os.environ.get("ANALYSIS_TIMEOUT_MS", 30000))
     ANALYSIS_DEBUG = os.environ.get("ANALYSIS_DEBUG", "").lower() in ("1", "true", "yes")
+    BOOK_MAX_PLY = int(os.environ.get("BOOK_MAX_PLY", 30))
 
     # AI coaching (optional -- feature is disabled gracefully if unset)
     # Uses Google's Gemini API, which has a free tier via Google AI Studio:

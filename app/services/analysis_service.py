@@ -16,6 +16,8 @@ import chess
 
 from app.services.accuracy_service import win_percent
 from app.services.engine_service import EngineLine, engine_service
+from app.services.opening_service import is_book_position
+from config import Config
 
 logger = logging.getLogger(__name__)
 
@@ -623,6 +625,9 @@ def classify_move(
     is_stalemate: bool = False,
     multipv_lines: list[EngineLine] | None = None,
     board_before: chess.Board | None = None,
+    fen_after: str | None = None,
+    allow_book: bool = True,
+    book_max_ply: int | None = None,
 ) -> str:
     """
     Classify a played move by comparing the evaluation before and after it
@@ -632,6 +637,8 @@ def classify_move(
     mate-aware heuristics to prevent false blunders and misleading classifications.
     Phase 9 - Stage 2C-7B-1: Integrated Great Move evaluator (Gate A2: Tactical Combination).
     """
+    max_book_ply = book_max_ply if book_max_ply is not None else Config.BOOK_MAX_PLY
+
     # 1. Forced Move
     if is_only_legal_move:
         return "Forced Move"
@@ -639,6 +646,24 @@ def classify_move(
     # 2. Terminal checkmate delivered by the mover: always Best move
     if mate_after == 0:
         return "Best"
+
+    # Compute win-probability delta early so Book Move takes priority over Best/Excellent/Good
+    # while never masking an Inaccuracy/Mistake/Blunder.
+    w_before = win_percent(cp_before, mate_before)
+    w_after = win_percent(cp_after, mate_after)
+    delta_w = max(0.0, w_before - w_after)
+
+    # 2b. Real Opening Book Move (EPD lookup on position AFTER move, capped at BOOK_MAX_PLY)
+    if (
+        allow_book
+        and ply_number <= max_book_ply
+        and fen_after
+        and mate_before is None
+        and mate_after is None
+        and delta_w <= 6.0
+        and is_book_position(fen_after)
+    ):
+        return "Book Move"
 
     # 3. Move played matches engine's top choice
     if best_uci and played_uci == best_uci:
@@ -691,15 +716,7 @@ def classify_move(
     if was_losing and is_drawn:
         return "Good"
 
-    # 8. Book Move (early moves adhering close to book evaluation)
-    if ply_number <= 10 and loss <= 30 and (mate_before is None and mate_after is None):
-        return "Book Move"
-
-    # 9. Standard win-probability-based classification
-    w_before = win_percent(cp_before, mate_before)
-    w_after = win_percent(cp_after, mate_after)
-    delta_w = max(0.0, w_before - w_after)
-
+    # 8. Standard win-probability-based classification
     # Improving or evaluation-preserving non-best move receives Excellent
     if w_after >= w_before or delta_w <= 2.0:
         return "Excellent"
@@ -778,6 +795,7 @@ def _analyze_move_with_lines(
     board_before: chess.Board | None = None,
     multipv: int | None = None,
     game: object | None = None,
+    allow_book: bool = True,
 ) -> tuple[dict, list[EngineLine]]:
     """
     Internal helper that analyzes a move and returns both the move analysis
@@ -912,6 +930,8 @@ def _analyze_move_with_lines(
         is_stalemate=is_stalemate_after,
         multipv_lines=multipv_lines,
         board_before=board_before,
+        fen_after=fen_after,
+        allow_book=allow_book,
     )
 
     result = {
@@ -969,6 +989,7 @@ def analyze_game_sequential(
     prev_lines: list[EngineLine] | None = None
     history_board: chess.Board | None = None
     game_token = object()
+    in_book = True
 
     for item in moves:
         if isinstance(item, dict):
@@ -1007,7 +1028,12 @@ def analyze_game_sequential(
                 board_before=history_board,
                 multipv=multipv,
                 game=game_token,
+                allow_book=in_book,
             )
+            if res["classification"] != "Book Move" and not is_book_position(res["fen_after"]):
+                in_book = False
+            elif res["ply_number"] >= Config.BOOK_MAX_PLY:
+                in_book = False
             results.append(res)
             history_board.push(chess.Move.from_uci(move_uci))
             prev_fen = res["fen_after"]
