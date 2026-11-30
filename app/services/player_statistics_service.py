@@ -152,7 +152,7 @@ def compute_player_dashboard_data(
 
     classifications_white: dict[str, int] = {
         "Brilliant": 0, "Great Move": 0, "Best": 0, "Excellent": 0, "Good": 0,
-        "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Blunder": 0, "Missed win": 0, "Forced Move": 0,
+        "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Blunder": 0, "Miss": 0, "Forced Move": 0,
     }
     classifications_black: dict[str, int] = dict(classifications_white)
 
@@ -251,10 +251,11 @@ def compute_player_dashboard_data(
                 is_white = is_white_move_from_move(m)
                 is_player_move = is_white if player_side == "white" else (not is_white)
 
-                if is_white and cls in classifications_white:
-                    classifications_white[cls] += 1
-                elif not is_white and cls in classifications_black:
-                    classifications_black[cls] += 1
+                norm_cls = "Miss" if cls.lower() in ("miss", "missed win") else cls
+                if is_white and norm_cls in classifications_white:
+                    classifications_white[norm_cls] += 1
+                elif not is_white and norm_cls in classifications_black:
+                    classifications_black[norm_cls] += 1
 
                 if is_player_move:
                     if cls == "Blunder":

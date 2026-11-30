@@ -190,7 +190,7 @@ def test_skills_and_missed_win_in_live_report(client):
         {"ply_number": 1, "move_san": "e4", "move_uci": "e2e4", "eval_cp": 20, "classification": "Book Move", "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "fen_after": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"},
         {"ply_number": 2, "move_san": "e5", "move_uci": "e7e5", "eval_cp": 20, "classification": "Book Move", "fen_before": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1", "fen_after": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2"},
         {"ply_number": 3, "move_san": "Qh5", "move_uci": "d1h5", "eval_cp": 350, "classification": "Best", "fen_before": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", "fen_after": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2"},
-        {"ply_number": 4, "move_san": "g6", "move_uci": "g7g6", "eval_cp": 50, "classification": "Missed win", "fen_before": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2", "fen_after": "rnbqkbnr/pppp1p1p/6p1/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 0 3"}
+        {"ply_number": 4, "move_san": "g6", "move_uci": "g7g6", "eval_cp": 50, "classification": "Miss", "fen_before": "rnbqkbnr/pppp1ppp/8/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR b KQkq - 1 2", "fen_after": "rnbqkbnr/pppp1p1p/6p1/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 0 3"}
     ]
 
     resp = client.post("/api/analyze_game_report", json={
@@ -213,5 +213,5 @@ def test_skills_and_missed_win_in_live_report(client):
     assert "endgame" in w_skills
     assert "consistency" in w_skills
     assert "accuracy" in w_skills
-    # Check that classifications include "Missed win"
-    assert "Missed win" in perf["black"]["classifications"]
+    # Check that classifications include "Miss"
+    assert "Miss" in perf["black"]["classifications"]

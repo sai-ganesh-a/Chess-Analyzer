@@ -28,7 +28,7 @@
         "Book Move": "#b58863",
         "Inaccuracy": "#f5c542",
         "Mistake": "#f28c28",
-        "Missed win": "#e05338",
+        "Miss": "#e05338",
         "Blunder": "#e03c3c",
         "Forced Move": "#9e9e9e",
     };
@@ -42,7 +42,7 @@
         "Book Move": "📖",
         "Inaccuracy": "?!",
         "Mistake": "?",
-        "Missed win": "✖",
+        "Miss": "✗",
         "Blunder": "??",
         "Forced Move": "F",
     };
@@ -294,7 +294,7 @@
         setRow("countWhiteBook", "countBlackBook", "Book Move");
         setRow("countWhiteInaccuracy", "countBlackInaccuracy", "Inaccuracy");
         setRow("countWhiteMistake", "countBlackMistake", "Mistake");
-        setRow("countWhiteMissedWin", "countBlackMissedWin", "Missed win");
+        setRow("countWhiteMissedWin", "countBlackMissedWin", "Miss");
         setRow("countWhiteBlunder", "countBlackBlunder", "Blunder");
     }
 
@@ -423,7 +423,7 @@
             el.className = "critical-moment-card";
 
             const classColor = CLASSIFICATION_COLORS[item.classification] || "#e03c3c";
-            const borderCol = item.classification === "Blunder" ? "#e03c3c" : (item.classification === "Missed win" ? "#e05338" : "#f28c28");
+            const borderCol = item.classification === "Blunder" ? "#e03c3c" : (item.classification === "Miss" ? "#e05338" : "#f28c28");
             el.style.borderLeftColor = borderCol;
 
             let diffText = "";
@@ -493,7 +493,7 @@
 
             const col = CLASSIFICATION_COLORS[m.classification] || "#7c5cff";
             pointColors.push(col);
-            if (["Blunder", "Mistake", "Missed win"].includes(m.classification)) {
+            if (["Blunder", "Mistake", "Miss"].includes(m.classification)) {
                 pointRadii.push(6);
             } else {
                 pointRadii.push(2.5);

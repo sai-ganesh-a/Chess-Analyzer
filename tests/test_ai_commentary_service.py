@@ -72,19 +72,19 @@ class TestStatsAggregation:
         assert len(stats["worst_moments"]) == 2  # only 2 negative-classified white moves
 
     def test_ai_commentary_recognizes_missed_wins(self):
-        assert "Missed win" in ai_service.NEGATIVE_CLASSIFICATIONS
-        assert ai_service._severity_rank("Missed win") == 2
+        assert "Miss" in ai_service.NEGATIVE_CLASSIFICATIONS
+        assert ai_service._severity_rank("Miss") == 2
         moves = [
             _move(1, "e4", "Best", eval_cp=30),
             _move(2, "e5", "Best", eval_cp=25),
-            _move(3, "Qh5", "Missed win", eval_cp=0, best_move_san="Nf3"),
+            _move(3, "Qh5", "Miss", eval_cp=0, best_move_san="Nf3"),
             _move(4, "Nc6", "Best", eval_cp=0),
             _move(5, "Bc4", "Inaccuracy", eval_cp=-50, best_move_san="Nf3"),
         ]
         stats = ai_service.compute_single_game_stats(moves, "white")
-        # White has 2 negative moves: Missed win (rank 2) and Inaccuracy (rank 3)
+        # White has 2 negative moves: Miss (rank 2) and Inaccuracy (rank 3)
         assert len(stats["worst_moments"]) == 2
-        assert stats["worst_moments"][0]["classification"] == "Missed win"
+        assert stats["worst_moments"][0]["classification"] == "Miss"
         assert stats["worst_moments"][1]["classification"] == "Inaccuracy"
 
     def test_empty_moves_raises_on_summarize(self):

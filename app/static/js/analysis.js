@@ -502,7 +502,7 @@
             return;
         }
 
-        const isBlunderOrMistake = ["Blunder", "Mistake", "Inaccuracy", "Missed win"].includes(record.classification);
+        const isBlunderOrMistake = ["Blunder", "Mistake", "Inaccuracy", "Miss"].includes(record.classification);
 
         // Draw arrow if best move available and different from played move
         if (record.bestMoveUci && record.bestMoveUci !== record.uci) {
@@ -526,7 +526,7 @@
 
         let blunderBtnHtml = '';
         if (isBlunderOrMistake) {
-            const btnClass = record.classification === "Blunder" ? "btn-danger" : (record.classification === "Missed win" ? "btn-danger" : "btn-warning text-dark");
+            const btnClass = record.classification === "Blunder" ? "btn-danger" : (record.classification === "Miss" ? "btn-danger" : "btn-warning text-dark");
             blunderBtnHtml = `
                 <button id="btnOpenBlunderPanel" class="btn btn-sm ${btnClass} py-1 px-3 fw-bold ms-auto">
                     <i data-lucide="help-circle" class="lucide-icon me-1"></i>Why was this a ${escapeHtml(record.classification)}?
@@ -1111,7 +1111,7 @@
             { label: "Book Move", key: "Book Move", color: "#d5a450", icon: "book-open" },
             { label: "Inaccuracy", key: "Inaccuracy", color: "#f5c542", icon: "help-circle" },
             { label: "Mistake", key: "Mistake", color: "#f28c28", icon: "alert-circle" },
-            { label: "Missed win", key: "Missed win", color: "#e05338", icon: "x" },
+            { label: "Miss", key: "Miss", color: "#e05338", icon: "x" },
             { label: "Blunder", key: "Blunder", color: "#e03c3c", icon: "skull" },
         ];
 
@@ -1385,7 +1385,7 @@
             "Brilliant": "#1ba6a6", "Great Move": "#3b82f6", "Best": "#22c55e",
             "Excellent": "#84cc16", "Good": "#a3e635", "Book Move": "#d5a450",
             "Inaccuracy": "#eab308", "Mistake": "#f97316", "Blunder": "#dc2626",
-            "Miss": "#ef4444", "Missed win": "#ef4444", "Forced Move": "#94a3b8",
+            "Miss": "#ef4444", "Forced Move": "#94a3b8",
         };
         return colors[label] || "#94a3b8";
     }

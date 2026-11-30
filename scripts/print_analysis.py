@@ -28,6 +28,7 @@ from app.services.accuracy_service import (
 )
 from app.services.analysis_service import analyze_game_sequential
 from app.services.engine_service import engine_service
+from app.services.opening_service import _epd, identify_opening_from_fen
 from app.services.pgn_service import parse_pgn
 from app.utils.chess_utils import is_white_move_from_move
 
@@ -102,6 +103,19 @@ def run_analysis(moves_input: list[dict]) -> dict:
             cp_b, mate_b, cp_a, mate_a, classification=r["classification"]
         )
 
+        opening_str = "-"
+        opening_epd = None
+        if r["classification"] == "Book Move":
+            opening_epd = _epd(r["fen_after"])
+            op = identify_opening_from_fen(r["fen_after"])
+            if op:
+                op_label = f"{op.get('eco') or ''} {op.get('name') or ''}".strip()
+                if op.get("variation"):
+                    op_label = f"{op_label}: {op['variation']}"
+                opening_str = f"{op_label} [EPD: {opening_epd}]"
+            else:
+                opening_str = f"[EPD: {opening_epd}]"
+
         rows.append({
             "ply": ply,
             "side": side,
@@ -117,6 +131,8 @@ def run_analysis(moves_input: list[dict]) -> dict:
             "delta_win_pct": round(delta_win, 2),
             "classification": r["classification"],
             "accuracy_of_move": move_acc,
+            "opening": opening_str,
+            "opening_epd": opening_epd,
         })
 
     return {
@@ -130,17 +146,18 @@ def format_report(data: dict) -> str:
     header = (
         f"{'ply':>3} | {'side':<5} | {'played (SAN)':<12} | {'best (SAN)':<10} | "
         f"{'eval_before':>11} | {'eval_after':>10} | {'loss_cp':>7} | "
-        f"{'delta_win%':>10} | {'classification':<14} | {'accuracy_of_move':>16}"
+        f"{'delta_win%':>10} | {'classification':<14} | {'accuracy_of_move':>16} | {'opening'}"
     )
     sep = "-" * len(header)
     lines = [header, sep]
     for row in data["rows"]:
         acc_str = f"{row['accuracy_of_move']:.1f}%" if row["accuracy_of_move"] is not None else "None"
         loss_str = str(row["loss_cp"]) if row["loss_cp"] is not None else "None"
+        opening_str = row.get("opening", "-")
         lines.append(
             f"{row['ply']:>3} | {row['side']:<5} | {row['played_san']:<12} | {row['best_san']:<10} | "
             f"{row['eval_before']:>11} | {row['eval_after']:>10} | {loss_str:>7} | "
-            f"{row['delta_win_pct']:>9.2f}% | {row['classification']:<14} | {acc_str:>16}"
+            f"{row['delta_win_pct']:>9.2f}% | {row['classification']:<14} | {acc_str:>16} | {opening_str}"
         )
 
     w = data["white"]

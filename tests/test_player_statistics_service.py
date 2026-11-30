@@ -151,5 +151,5 @@ def test_player_statistics_includes_missed_wins(app, sample_user):
         db.session.commit()
 
         stats = compute_player_dashboard_data(sample_user)
-        assert "Missed win" in stats["classifications"]
-        assert stats["classifications"]["Missed win"] >= 1
+        assert "Miss" in stats["classifications"]
+        assert stats["classifications"]["Miss"] >= 1

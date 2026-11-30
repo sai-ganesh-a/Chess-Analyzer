@@ -30,7 +30,7 @@
         "Book Move": "#d5a450",
         "Inaccuracy": "#eab308",
         "Mistake": "#f97316",
-        "Missed win": "#ef4444",
+        "Miss": "#ef4444",
         "Blunder": "#dc2626",
         "Forced Move": "#94a3b8",
     };
@@ -353,7 +353,7 @@
 
         const keys = [
             "Brilliant", "Great Move", "Best", "Excellent", "Good",
-            "Book Move", "Inaccuracy", "Mistake", "Missed win", "Blunder"
+            "Book Move", "Inaccuracy", "Mistake", "Miss", "Blunder"
         ];
         const labels = keys;
         const vals = keys.map((k) => counts[k] || 0);

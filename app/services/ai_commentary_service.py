@@ -38,7 +38,7 @@ DEFAULT_MODEL = "gemini-2.0-flash"
 OPENING_PLY_LIMIT = 20
 MIDDLEGAME_PLY_LIMIT = 40
 
-NEGATIVE_CLASSIFICATIONS = {"Mistake", "Blunder", "Miss", "Missed win", "Inaccuracy"}
+NEGATIVE_CLASSIFICATIONS = {"Mistake", "Blunder", "Miss", "Inaccuracy"}
 POSITIVE_CLASSIFICATIONS = {"Best", "Excellent", "Great Move", "Brilliant"}
 
 
@@ -171,7 +171,7 @@ def compute_single_game_stats(moves: list[dict], player_side: str) -> dict:
 
 
 def _severity_rank(classification: str | None) -> int:
-    order = {"Blunder": 0, "Mistake": 1, "Miss": 2, "Missed win": 2, "Inaccuracy": 3}
+    order = {"Blunder": 0, "Mistake": 1, "Miss": 2, "Inaccuracy": 3}
     return order.get(classification, 99)
 
 

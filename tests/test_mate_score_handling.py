@@ -84,7 +84,7 @@ class TestMateScoreHandling:
         assert classification != "Mistake"
 
     def test_3_mate_2_to_plus_10_cp_never_automatically_blunder(self):
-        """3. Mate 2 -> +10.00 centipawns advantage: never automatically Blunder."""
+        """3. Mate 2 -> +10.00 centipawns advantage: Miss (never automatically Blunder)."""
         classification = classify_move(
             cp_before=2980,
             cp_after=1000,
@@ -95,7 +95,7 @@ class TestMateScoreHandling:
             mate_before=2,
             mate_after=None,
         )
-        assert classification in ("Good", "Inaccuracy"), f"Expected Good/Inaccuracy, got {classification}"
+        assert classification == "Miss", f"Expected Miss, got {classification}"
         assert classification != "Blunder"
 
         # Verify accuracy service does not treat it as a blunder
@@ -135,8 +135,8 @@ class TestMateScoreHandling:
         assert acc == 0.0
 
     def test_5_forced_win_to_draw_is_missed_win(self):
-        """5. Forced win -> draw: Missed Win."""
-        # Mate in 2 thrown away into 0.00 draw
+        """5. Missing forced mate into draw -> Blunder; winning +3.00 -> 0.00 after opp error -> Miss."""
+        # Mate in 2 thrown away into 0.00 draw (win% after 50% < 60% -> Blunder)
         classification_mate = classify_move(
             cp_before=2980,
             cp_after=0,
@@ -147,9 +147,9 @@ class TestMateScoreHandling:
             mate_before=2,
             mate_after=None,
         )
-        assert classification_mate == "Missed win", f"Expected Missed win, got {classification_mate}"
+        assert classification_mate == "Blunder", f"Expected Blunder, got {classification_mate}"
 
-        # Mate in 1 thrown away into stalemate
+        # Mate in 1 thrown away into stalemate (win% after 50% < 60% -> Blunder)
         classification_stalemate = classify_move(
             cp_before=2990,
             cp_after=0,
@@ -161,11 +161,11 @@ class TestMateScoreHandling:
             mate_after=None,
             is_stalemate=True,
         )
-        assert classification_stalemate == "Missed win", f"Expected Missed win, got {classification_stalemate}"
+        assert classification_stalemate == "Blunder", f"Expected Blunder, got {classification_stalemate}"
 
-        # +4.00 thrown away into 0.00 draw
+        # +3.00 thrown away into 0.00 draw after opponent error -> Miss
         classification_cp = classify_move(
-            cp_before=400,
+            cp_before=300,
             cp_after=0,
             played_uci="e2e4",
             best_uci="d2d4",
@@ -173,8 +173,9 @@ class TestMateScoreHandling:
             ply_number=30,
             mate_before=None,
             mate_after=None,
+            prev_opp_delta_w=15.0,
         )
-        assert classification_cp == "Missed win", f"Expected Missed win, got {classification_cp}"
+        assert classification_cp == "Miss", f"Expected Miss, got {classification_cp}"
 
     def test_6_losing_position_to_draw_correctly_rewarded(self):
         """6. Losing position -> draw: correctly rewarded."""
@@ -202,7 +203,7 @@ class TestMateScoreHandling:
             mate_before=-3,
             mate_after=None,
         )
-        assert classification_good in ("Best", "Good"), f"Expected Best/Good, got {classification_good}"
+        assert classification_good in ("Best", "Excellent", "Good"), f"Expected Best/Excellent/Good, got {classification_good}"
 
         # Accuracy should be 100%
         acc = calculate_move_accuracy(None, -3, 0, None, classification=classification_best)
@@ -299,7 +300,7 @@ class TestMateScoreHandling:
             mate_before=3,
             mate_after=None,
         )
-        assert classif == "Inaccuracy"
+        assert classif == "Miss"
 
     def test_11_centipawn_to_mate_transition(self):
         """11. Centipawn to mate transition."""
@@ -329,7 +330,7 @@ class TestMateScoreHandling:
         assert classify_move(50, 0, "g1f3", "d2d4", False, 15) == "Good"
         assert classify_move(100, 0, "g1f3", "d2d4", False, 15) == "Inaccuracy"
         assert classify_move(200, 0, "g1f3", "d2d4", False, 15) == "Mistake"
-        assert classify_move(400, 0, "g1f3", "d2d4", False, 15) == "Missed win"
+        assert classify_move(300, 0, "g1f3", "d2d4", False, 15, prev_opp_delta_w=15.0) == "Miss"
         assert classify_move(0, -400, "g1f3", "d2d4", False, 15) == "Blunder"
 
     def test_13_existing_accuracy_regression(self):

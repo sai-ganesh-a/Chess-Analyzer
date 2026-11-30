@@ -17,15 +17,15 @@ BLUNDER_MAX_WIN_LOSS = 100.0      # Delta-W > 25.0% -> Blunder
 # Opening book eligibility ceiling (must not mask Inaccuracy/Mistake/Blunder)
 BOOK_MAX_WIN_LOSS = 6.0           # Maximum win% loss for a move in the book to be labeled Book Move
 
-# Mate-sequence and decisive-swing thresholds (centipawns from mover's POV)
+# Mate-sequence and Miss thresholds (win% scale from mover's POV)
+MATE_WIN_CAP = 99.9               # Win% assigned to forced mate for the mover (mate >= 0)
+MATE_LOSS_FLOOR = 0.1             # Win% assigned to forced mate against the mover (mate < 0)
 MATE_DELAY_GOOD_MAX = 2           # Delaying a forced mate by <= 2 moves -> Good (else Inaccuracy)
-MATE_LOST_WINNING_CP_MIN = 300    # Leaving forced mate while keeping >= +300 cp -> Good/Inaccuracy
-MATE_LOST_GOOD_CP_MIN = 600       # Leaving forced mate while keeping >= +600 cp -> Good
-WINNING_CP_THRESHOLD = 300        # >= +300 cp (or forced mate) counts as winning before the move
-LOSING_CP_THRESHOLD = -200        # <= -200 cp (or opponent forced mate) counts as losing after move
-WAS_LOSING_CP_THRESHOLD = -300    # <= -300 cp (or opponent forced mate) counts as losing before move
-DRAWN_CP_BAND = 75                # [-75, +75] cp (or stalemate) counts as genuinely drawn
-MISSED_WIN_MIN_CP_LOSS = 200      # Minimum cp drop for winning -> drawn to be labeled Missed win
+MATE_LOST_WIN_AFTER_MIN = 60.0    # Losing forced mate while keeping win% >= 60% -> Miss (else Blunder)
+MISS_PREV_LOSS = 10.0             # Opponent's previous move win% loss >= 10% (Mistake/Blunder)
+MISS_MIN_WIN_BEFORE = 60.0        # Mover had a clearly better position (win% >= 60%) after opp error
+MISS_MIN_LOSS = 10.0              # Minimum win% loss vs best move to be labeled Miss
+MISS_MAX_LOSS = 30.0              # Maximum win% loss for Miss; larger losses remain Blunder
 
 # Great Move thresholds (MultiPV win% from mover's perspective)
 GREAT_GAP = 10.0                  # Minimum win%(top move) - win%(second best) for an only-move Great

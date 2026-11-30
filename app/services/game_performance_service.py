@@ -186,7 +186,7 @@ def identify_critical_moments(moves: list[dict[str, Any]]) -> list[dict[str, Any
 
         # Detect swing or mate flip
         is_large_swing = cpl >= 150
-        is_game_altering_blunder = classification in ("Blunder", "Mistake", "Missed win", "Missed Win") and cpl >= 100
+        is_game_altering_blunder = classification in ("Blunder", "Mistake", "Miss", "Missed win", "Missed Win") and cpl >= 100
 
         # Mate transition (e.g. lost mate or allowed mate; mate_after_mover == 0 means mover delivered checkmate)
         is_mate_swing = False
@@ -249,7 +249,7 @@ def compute_phase_metrics(
         # Tally classifications
         classifications: dict[str, int] = {
             "Brilliant": 0, "Great Move": 0, "Best": 0, "Excellent": 0, "Good": 0,
-            "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Missed win": 0, "Blunder": 0, "Forced Move": 0,
+            "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Miss": 0, "Blunder": 0, "Forced Move": 0,
         }
         accuracies: list[float] = []
         cpl_list: list[int] = []
@@ -257,7 +257,7 @@ def compute_phase_metrics(
         for m in phase_moves:
             cls = m.get("classification")
             if cls:
-                norm_cls = "Missed win" if cls.lower() == "missed win" else cls
+                norm_cls = "Miss" if cls.lower() in ("miss", "missed win") else cls
                 if norm_cls in classifications:
                     classifications[norm_cls] += 1
 
@@ -368,7 +368,7 @@ def compute_player_skills(
             blunder_count += 1
         elif cls_str == "mistake":
             mistake_count += 1
-        elif "missed" in cls_str:
+        elif cls_str in ("miss", "missed win") or "missed" in cls_str:
             missed_win_count += 1
         elif cls_str == "inaccuracy":
             inaccuracy_count += 1
@@ -476,7 +476,7 @@ def generate_game_performance_report(
     # 3. Classifications breakdown per player
     white_classes: dict[str, int] = {
         "Brilliant": 0, "Great Move": 0, "Best": 0, "Excellent": 0, "Good": 0,
-        "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Missed win": 0, "Blunder": 0, "Forced Move": 0,
+        "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Miss": 0, "Blunder": 0, "Forced Move": 0,
     }
     black_classes: dict[str, int] = dict(white_classes)
 
@@ -486,7 +486,7 @@ def generate_game_performance_report(
             continue
         cls = m.get("classification")
         if cls:
-            norm_cls = "Missed win" if cls.lower() == "missed win" else cls
+            norm_cls = "Miss" if cls.lower() in ("miss", "missed win") else cls
             target_dict = white_classes if is_white_move_from_move(m) else black_classes
             if norm_cls in target_dict:
                 target_dict[norm_cls] += 1

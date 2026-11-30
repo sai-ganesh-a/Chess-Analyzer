@@ -26,9 +26,9 @@ class TestWinProbClassification:
         assert res == "Mistake"
 
     def test_scenario_plus_3_to_zero_is_missed_win(self):
-        # +3.00 -> 0.00 (was winning, now drawn |cp| <= 75, loss >= 200) -> Missed win
-        res = classify_move(300, 0, "a2a3", "e2e4", False, 15)
-        assert res == "Missed win"
+        # +3.00 -> 0.00 (dW = 25.11%) after opponent error -> Miss
+        res = classify_move(300, 0, "a2a3", "e2e4", False, 15, prev_opp_delta_w=15.0)
+        assert res == "Miss"
 
     def test_scenario_plus_1_to_minus_1_is_mistake(self):
         # +1.00 -> -1.00 (dW = 18.21%) -> Mistake
@@ -46,9 +46,9 @@ class TestWinProbClassification:
         assert res == "Excellent"
 
     def test_scenario_minus_350_to_zero_non_best_is_good(self):
-        # -3.50 -> 0.00, non-best defensive save into draw -> Good
+        # -3.50 -> 0.00, non-best defensive save into draw improves win% -> Excellent
         res = classify_move(-350, 0, "a2a3", "e2e4", False, 15)
-        assert res == "Good"
+        assert res == "Excellent"
 
     def test_scenario_minus_8_to_minus_11_not_blunder(self):
         # -8.00 -> -11.00 (dW = 3.28%) in dead lost position -> Good (not Blunder)
@@ -62,9 +62,9 @@ class TestWinProbClassification:
         assert res == "Blunder"
 
     def test_scenario_mate_to_crushing_cp_is_good(self):
-        # +M2 -> +10.00 (preserved Stage 2B behavior) -> Good
+        # +M2 -> +10.00 (lost forced mate while keeping win% >= 60%) -> Miss
         res = classify_move(2980, 1000, "a2a3", "e2e4", False, 15, mate_before=2, mate_after=None)
-        assert res == "Good"
+        assert res == "Miss"
 
     def test_forced_move_precedence(self):
         # Forced move returns Forced Move regardless of eval drop
@@ -77,12 +77,12 @@ class TestWinProbClassification:
         assert res == "Best"
 
     def test_terminal_stalemate_handling(self):
-        # Stalemate from winning position (+300 to stalemate) is Missed win
-        res_win = classify_move(300, 0, "a2a3", "e2e4", False, 15, is_stalemate=True)
-        assert res_win == "Missed win"
-        # Stalemate from losing position (-350 to stalemate) is Good (defensive save)
+        # Stalemate from winning position (+300 to stalemate) after opponent error is Miss
+        res_win = classify_move(300, 0, "a2a3", "e2e4", False, 15, is_stalemate=True, prev_opp_delta_w=15.0)
+        assert res_win == "Miss"
+        # Stalemate from losing position (-350 to stalemate) improves win% -> Excellent
         res_def = classify_move(-350, 0, "a2a3", "e2e4", False, 15, is_stalemate=True)
-        assert res_def == "Good"
+        assert res_def == "Excellent"
 
     def test_white_and_black_symmetry(self):
         # White move: +10.00 -> +8.00 (mover perspective cp_before=1000, cp_after=800)
@@ -152,6 +152,6 @@ class TestWinProbClassification:
     def test_cleaned_rule7_defensive_save_to_draw(self):
         # Rule 3 catches engine-best move first
         assert classify_move(-500, 0, "e2e4", "e2e4", False, 15) == "Best"
-        # Rule 7 handles non-best defensive save into draw
-        assert classify_move(-500, 0, "a2a3", "e2e4", False, 15) == "Good"
-        assert classify_move(-500, 0, "a2a3", "e2e4", False, 15, is_stalemate=True) == "Good"
+        # Non-best defensive save into draw improves win% -> Excellent
+        assert classify_move(-500, 0, "a2a3", "e2e4", False, 15) == "Excellent"
+        assert classify_move(-500, 0, "a2a3", "e2e4", False, 15, is_stalemate=True) == "Excellent"

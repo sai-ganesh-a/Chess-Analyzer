@@ -752,6 +752,13 @@ def _signed_cp_for_side(
     return cp if white_to_move else -cp
 
 
+def _classification_win_percent(cp: int | None, mate: int | None) -> float:
+    """Map mate and centipawn evaluations onto a unified 0..100 win% scale."""
+    if mate is not None:
+        return cls_cfg.MATE_WIN_CAP if mate >= 0 else cls_cfg.MATE_LOSS_FLOOR
+    return win_percent(cp, None)
+
+
 def classify_move(
     cp_before: int,
     cp_after: int,
@@ -768,19 +775,19 @@ def classify_move(
     allow_book: bool = True,
     book_max_ply: int | None = None,
     opp_best_uci: str | None = None,
+    prev_opp_delta_w: float | None = None,
 ) -> str:
     """
     Classify a played move by comparing the evaluation before and after it
     was played, both expressed from the mover's own perspective (so a
     positive number is always good for the side that just moved).
-    Priority order: Book > Forced > Brilliant > Great > Best > Excellent > Good > ...
+    Priority order: Book > Forced > Brilliant > Great > Best > Mate/Miss/Win% > ...
     """
     max_book_ply = book_max_ply if book_max_ply is not None else Config.BOOK_MAX_PLY
 
-    # Compute win-probability delta early so Book Move takes priority over Best/Excellent/Good
-    # while never masking an Inaccuracy/Mistake/Blunder.
-    w_before = win_percent(cp_before, mate_before)
-    w_after = win_percent(cp_after, mate_after)
+    # Compute win-probability delta on unified mate+cp scale (mate = 99.9 / 0.1)
+    w_before = _classification_win_percent(cp_before, mate_before)
+    w_after = _classification_win_percent(cp_after, mate_after)
     delta_w = max(0.0, w_before - w_after)
 
     # 1. Book Move (highest priority when in opening book and sound)
@@ -840,8 +847,8 @@ def classify_move(
             return "Great Move"
         return "Best"
 
-    # 4. Existing Stage 2B mate-aware rules
-    # 4a. Winning mate -> winning mate (mover keeps a forced mate)
+    # 6. Mate-sequence rules:
+    # 6a. Winning mate -> winning mate (shortening or keeping a forced mate)
     if mate_before is not None and mate_before > 0:
         if mate_after is not None and mate_after > 0:
             if mate_after <= mate_before - 1:
@@ -851,30 +858,23 @@ def classify_move(
                 return "Good"
             return "Inaccuracy"
 
-        # 4b. Winning mate -> decisive winning centipawn position (missed mate but crushing win)
-        if mate_after is None and cp_after >= cls_cfg.MATE_LOST_WINNING_CP_MIN:
-            if cp_after >= cls_cfg.MATE_LOST_GOOD_CP_MIN:
-                return "Good"
-            return "Inaccuracy"
-
-    # 5. Winning position -> losing position (Win to Loss: Blunder)
-    was_winning = (mate_before is not None and mate_before > 0) or cp_before >= cls_cfg.WINNING_CP_THRESHOLD
-    is_losing = (mate_after is not None and mate_after < 0) or cp_after <= cls_cfg.LOSING_CP_THRESHOLD
-    if was_winning and is_losing:
+        # 6b. Lost forced mate: win% after >= 60% -> Miss; < 60% -> Blunder
+        if w_after >= cls_cfg.MATE_LOST_WIN_AFTER_MIN:
+            return "Miss"
         return "Blunder"
 
-    # 6. Winning position -> genuinely drawn / equal position (Missed win)
-    is_drawn = is_stalemate or (mate_after is None and -cls_cfg.DRAWN_CP_BAND <= cp_after <= cls_cfg.DRAWN_CP_BAND)
-    loss = max(cp_before - cp_after, 0)
-    if was_winning and is_drawn and loss >= cls_cfg.MISSED_WIN_MIN_CP_LOSS:
-        return "Missed win"
+    # 7. Miss: opponent's previous move was a Mistake/Blunder (delta_w >= MISS_PREV_LOSS),
+    # mover had a clearly better position (w_before >= MISS_MIN_WIN_BEFORE), and
+    # played move gives up >= MISS_MIN_LOSS without being a huge Blunder (> MISS_MAX_LOSS).
+    if (
+        prev_opp_delta_w is not None
+        and prev_opp_delta_w >= cls_cfg.MISS_PREV_LOSS
+        and w_before >= cls_cfg.MISS_MIN_WIN_BEFORE
+        and cls_cfg.MISS_MIN_LOSS <= delta_w <= cls_cfg.MISS_MAX_LOSS
+    ):
+        return "Miss"
 
-    # 7. Losing position -> drawing position (Defensive save / perpetual / stalemate)
-    was_losing = (mate_before is not None and mate_before < 0) or cp_before <= cls_cfg.WAS_LOSING_CP_THRESHOLD
-    if was_losing and is_drawn:
-        return "Good"
-
-    # 8. Standard win-probability-based classification
+    # 8. Standard win-probability-based classification (unified mate + cp scale)
     if w_after >= w_before or delta_w <= cls_cfg.EXCELLENT_MAX_WIN_LOSS:
         return "Excellent"
     elif delta_w <= cls_cfg.GOOD_MAX_WIN_LOSS:
@@ -953,6 +953,7 @@ def _analyze_move_with_lines(
     multipv: int | None = None,
     game: object | None = None,
     allow_book: bool = True,
+    prev_opp_delta_w: float | None = None,
 ) -> tuple[dict, list[EngineLine]]:
     """
     Internal helper that analyzes a move and returns both the move analysis
@@ -1075,6 +1076,13 @@ def _analyze_move_with_lines(
         fen_after=fen_after,
         allow_book=allow_book,
         opp_best_uci=opp_best_uci,
+        prev_opp_delta_w=prev_opp_delta_w,
+    )
+
+    move_delta_w = max(
+        0.0,
+        _classification_win_percent(cp_before, mate_before_mover)
+        - _classification_win_percent(cp_after, mate_after_mover),
     )
 
     result = {
@@ -1085,6 +1093,7 @@ def _analyze_move_with_lines(
         "fen_before": fen_before,
         "fen_after": fen_after,
         "classification": classification,
+        "delta_w": move_delta_w,
         "eval_cp_before": eval_cp_before_w,
         "eval_mate_before": eval_mate_before_w,
         "eval_cp_after": eval_cp_after_w,
@@ -1130,6 +1139,7 @@ def analyze_game_sequential(
     results: list[dict] = []
     prev_fen: str | None = None
     prev_lines: list[EngineLine] | None = None
+    prev_opp_delta_w: float | None = None
     history_board: chess.Board | None = None
     game_token = object()
     in_book = True
@@ -1145,6 +1155,7 @@ def analyze_game_sequential(
         if not fen_before or not move_uci:
             prev_fen = None
             prev_lines = None
+            prev_opp_delta_w = None
             history_board = None
             continue
 
@@ -1172,6 +1183,7 @@ def analyze_game_sequential(
                 multipv=multipv,
                 game=game_token,
                 allow_book=in_book,
+                prev_opp_delta_w=prev_opp_delta_w,
             )
             if res["classification"] != "Book Move" and not is_book_position(res["fen_after"]):
                 in_book = False
@@ -1181,10 +1193,12 @@ def analyze_game_sequential(
             history_board.push(chess.Move.from_uci(move_uci))
             prev_fen = res["fen_after"]
             prev_lines = lines_after
+            prev_opp_delta_w = res.get("delta_w")
         except Exception as exc:
             logger.warning("Error evaluating move '%s' on '%s': %s", move_uci, fen_before, exc)
             prev_fen = None
             prev_lines = None
+            prev_opp_delta_w = None
             history_board = None
             continue
 

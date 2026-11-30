@@ -87,7 +87,7 @@ def generate_rule_based_explanation(move_dict: dict[str, Any]) -> dict[str, Any]
         what_happened = f"Slight positional concession that allows the opponent a small window to equalize or seize minor initiative."
     elif classification == "Mistake":
         what_happened = f"Noticeable error that surrenders significant advantage ({loss_cp} centipawns), shifting positional control."
-    elif classification in ("Blunder", "Missed win"):
+    elif classification in ("Blunder", "Miss"):
         what_happened = f"Severe tactical oversight that drastically swings winning probability in favor of the opponent."
     else:
         what_happened = f"Played move that alters the board state and invites positional evaluation."
@@ -109,7 +109,7 @@ def generate_rule_based_explanation(move_dict: dict[str, Any]) -> dict[str, Any]
         engine_perspective = f"Evaluation sits at {eval_str_after}. Engine classifies this as {classification}."
 
     # Coaching Lesson
-    if classification in ("Blunder", "Mistake", "Missed win"):
+    if classification in ("Blunder", "Mistake", "Miss"):
         coaching_lesson = (
             "Double-check all opponent checks, captures, and threats before committing your move. "
             "Prioritize piece security over immediate attacking urges."
