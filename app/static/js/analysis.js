@@ -336,9 +336,18 @@
         scheduleAnalysis(moveEvent.fenAfter);
 
         if (autoAnalyzeEnabled) {
-            ChessAPI.analyzeMove(moveEvent.fenBefore, moveEvent.uci, engineDepth)
+            const prevRecord = moveRecords.length >= 2 ? moveRecords[moveRecords.length - 2] : null;
+            const prevWait = prevRecord && prevRecord._analyzePromise ? prevRecord._analyzePromise : Promise.resolve();
+            provisionalRecord._analyzePromise = prevWait.then(() => {
+                const opts = {
+                    prev_opp_delta_w: prevRecord && prevRecord.deltaW !== undefined ? prevRecord.deltaW : null,
+                    allow_book: prevRecord ? prevRecord.classification === "Book Move" : true,
+                };
+                return ChessAPI.analyzeMove(moveEvent.fenBefore, moveEvent.uci, engineDepth, opts);
+            })
                 .then((result) => {
                     provisionalRecord.classification = result.classification;
+                    provisionalRecord.deltaW = result.delta_w;
                     provisionalRecord.evalCpBefore = result.eval_cp_before;
                     provisionalRecord.evalMateBefore = result.eval_mate_before;
                     provisionalRecord.evalCp = result.eval_cp_after;
@@ -1907,9 +1916,15 @@
                 }
 
                 try {
+                    const prevRecord = i > 0 ? moveRecords[i - 1] : null;
+                    const opts = {
+                        prev_opp_delta_w: prevRecord && prevRecord.deltaW !== undefined ? prevRecord.deltaW : null,
+                        allow_book: prevRecord ? prevRecord.classification === "Book Move" : true,
+                    };
                     // eslint-disable-next-line no-await-in-loop
-                    const result = await ChessAPI.analyzeMove(record.fenBefore, record.uci, engineDepth);
+                    const result = await ChessAPI.analyzeMove(record.fenBefore, record.uci, engineDepth, opts);
                     record.classification = result.classification;
+                    record.deltaW = result.delta_w;
                     record.evalCpBefore = result.eval_cp_before;
                     record.evalMateBefore = result.eval_mate_before;
                     record.evalCp = result.eval_cp_after;

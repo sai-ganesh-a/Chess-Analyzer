@@ -75,13 +75,27 @@ def analyze_move():
     fen_before = payload.get("fen_before")
     move_uci = payload.get("move_uci")
     depth = payload.get("depth")
+    prev_opp_delta_w = payload.get("prev_opp_delta_w")
+    allow_book = payload.get("allow_book", True)
 
     if not fen_before or not is_valid_fen(fen_before):
         return json_error("A valid 'fen_before' field is required.", 400)
     if not move_uci:
         return json_error("A 'move_uci' field is required.", 400)
 
-    result = analysis_service.analyze_move(fen_before, move_uci, depth=depth)
+    if prev_opp_delta_w is not None:
+        try:
+            prev_opp_delta_w = float(prev_opp_delta_w)
+        except (TypeError, ValueError):
+            prev_opp_delta_w = None
+
+    result = analysis_service.analyze_move(
+        fen_before,
+        move_uci,
+        depth=depth,
+        prev_opp_delta_w=prev_opp_delta_w,
+        allow_book=bool(allow_book),
+    )
     return json_success(result)
 
 
@@ -496,6 +510,12 @@ def save_game():
     return json_success({"game_id": game.id}, message="Game saved successfully.")
 
 
+def _normalize_legacy_classification(cls: str | None) -> str | None:
+    if cls and cls.lower() == "missed win":
+        return "Miss"
+    return cls
+
+
 @api_bp.route("/game/<int:game_id>", methods=["GET"])
 @login_required
 @handle_api_errors
@@ -527,7 +547,7 @@ def get_game(game_id: int):
                 "fen_before": m.fen_before, "fen_after": m.fen_after,
                 "eval_cp_before": m.eval_cp_before, "eval_mate_before": m.eval_mate_before,
                 "eval_cp": m.eval_cp, "eval_mate": m.eval_mate,
-                "best_move_uci": m.best_move_uci, "classification": m.classification,
+                "best_move_uci": m.best_move_uci, "classification": _normalize_legacy_classification(m.classification),
                 "ai_commentary": m.ai_commentary,
             }
             for m in moves
@@ -978,7 +998,7 @@ def ai_pattern_summary():
             "moves": [
                 {
                     "ply_number": m.ply_number, "move_san": m.move_san,
-                    "classification": m.classification,
+                    "classification": _normalize_legacy_classification(m.classification),
                     "eval_cp": m.eval_cp, "eval_mate": m.eval_mate,
                 }
                 for m in moves

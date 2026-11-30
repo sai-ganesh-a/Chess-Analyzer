@@ -1111,6 +1111,8 @@ def analyze_move(
     move_uci: str,
     depth: int | None = None,
     lines_before: list[EngineLine] | None = None,
+    prev_opp_delta_w: float | None = None,
+    allow_book: bool = True,
 ) -> dict:
     """
     Analyze the position both before and after a played move, and classify
@@ -1121,6 +1123,8 @@ def analyze_move(
         move_uci=move_uci,
         depth=depth,
         lines_before=lines_before,
+        allow_book=allow_book,
+        prev_opp_delta_w=prev_opp_delta_w,
     )
     return result
 

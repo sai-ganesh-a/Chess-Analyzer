@@ -32,7 +32,7 @@ def _epd_from_board(board: chess.Board) -> str:
 
 
 def build_book() -> dict[str, dict]:
-    book: dict[str, dict] = {}
+    parsed_lines: list[tuple[str, str, list[str]]] = []
 
     for fname in FILES:
         url = f"{BASE_URL}/{fname}"
@@ -53,34 +53,49 @@ def build_book() -> dict[str, dict]:
                 continue
 
             board = game.board()
-            line_moves = list(game.mainline_moves())
-            total_plies = len(line_moves)
-            for ply, move in enumerate(line_moves, start=1):
+            epds: list[str] = []
+            for move in game.mainline_moves():
                 board.push(move)
-                epd = _epd_from_board(board)
-                is_terminal = (ply == total_plies)
-                candidate = {
-                    "eco": eco,
-                    "name": name,
-                    "is_terminal": is_terminal,
-                    "total_plies": total_plies,
-                }
-                existing = book.get(epd)
-                if existing is None:
-                    book[epd] = candidate
-                else:
-                    # Prefer exact terminal matches over intermediate prefixes,
-                    # then shorter total_plies (earliest defining line), then earlier ECO code.
-                    cand_rank = (0 if is_terminal else 1, total_plies, eco)
-                    exist_rank = (0 if existing["is_terminal"] else 1, existing["total_plies"], existing["eco"])
-                    if cand_rank < exist_rank:
-                        book[epd] = candidate
+                epds.append(_epd_from_board(board))
+            if epds:
+                parsed_lines.append((eco, name, epds))
 
-    # Compact format: drop ply helper field from final JSON to minimize size
-    compact = {
-        epd: {"eco": meta["eco"], "name": meta["name"]}
-        for epd, meta in book.items()
-    }
+    # Pass 1: Index exact terminal positions (ply == len(epds)).
+    # When multiple rows end at the same EPD, keep the earliest ECO / shortest name.
+    terminal_book: dict[str, tuple[int, str, str]] = {}
+    for eco, name, epds in parsed_lines:
+        term_epd = epds[-1]
+        total_plies = len(epds)
+        cand = (total_plies, eco, name)
+        existing = terminal_book.get(term_epd)
+        if existing is None or (cand[1], cand[0], cand[2]) < (existing[1], existing[0], existing[2]):
+            terminal_book[term_epd] = cand
+
+    # Pass 2: For intermediate positions that have no exact terminal entry,
+    # inherit the deepest *already-reached* terminal opening along the line
+    # (never a future variation whose distinguishing moves haven't been played).
+    prefix_book: dict[str, tuple[int, str, str]] = {}
+    for eco, name, epds in parsed_lines:
+        last_term: tuple[int, str, str] | None = None
+        for ply, epd in enumerate(epds, start=1):
+            if epd in terminal_book:
+                last_term = terminal_book[epd]
+                continue
+            if last_term is not None:
+                cand = last_term
+            else:
+                base_name = name.split(": ", 1)[0].strip()
+                cand = (0, eco, base_name)
+            existing = prefix_book.get(epd)
+            # Prefer deeper already-reached terminal ply, then earlier ECO
+            if existing is None or (-cand[0], cand[1]) < (-existing[0], existing[1]):
+                prefix_book[epd] = cand
+
+    compact: dict[str, dict] = {}
+    for epd, (_, eco, name) in prefix_book.items():
+        compact[epd] = {"eco": eco, "name": name}
+    for epd, (_, eco, name) in terminal_book.items():
+        compact[epd] = {"eco": eco, "name": name}
     return compact
 
 

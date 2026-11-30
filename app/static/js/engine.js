@@ -51,8 +51,15 @@ const ChessAPI = {
         return this._request("POST", "/api/analyze", { fen, depth, multipv });
     },
 
-    analyzeMove(fenBefore, moveUci, depth) {
-        return this._request("POST", "/api/analyze_move", { fen_before: fenBefore, move_uci: moveUci, depth });
+    analyzeMove(fenBefore, moveUci, depth, options = {}) {
+        const body = { fen_before: fenBefore, move_uci: moveUci, depth };
+        if (options.prev_opp_delta_w !== undefined && options.prev_opp_delta_w !== null) {
+            body.prev_opp_delta_w = options.prev_opp_delta_w;
+        }
+        if (options.allow_book !== undefined) {
+            body.allow_book = options.allow_book;
+        }
+        return this._request("POST", "/api/analyze_move", body);
     },
 
     analyzeGameBatch(moves, depth) {

@@ -154,3 +154,47 @@ def test_sequential_analysis_propagates_prev_opp_error_for_miss(monkeypatch):
     assert len(results) == 3
     assert results[1]["classification"] == "Blunder"
     assert results[2]["classification"] == "Miss"
+
+
+def test_live_analyze_move_and_batch_sequential_parity(client):
+    """Running the same game through analyze_game_sequential and /api/analyze_move produces identical labels."""
+    import app.services.analysis_service as analysis_svc
+
+    # Game with Book Move -> Book Move -> Blunder (4. Qh5? or similar) -> Miss -> Mistake
+    # 1. e4 e5 2. Nf3 f6? (Blunder) 3. d3?! (Miss instead of Nxe5) 4. Nc6 (Best)
+    raw_moves = ["e2e4", "e7e5", "g1f3", "f7f6", "d2d3", "b8c6"]
+    board = chess.Board()
+    game_moves = []
+    for uci in raw_moves:
+        m = chess.Move.from_uci(uci)
+        fen_b = board.fen()
+        board.push(m)
+        game_moves.append({"fen_before": fen_b, "move_uci": uci})
+
+    try:
+        seq_results = analysis_svc.analyze_game_sequential(game_moves, depth=16)
+        seq_labels = [r["classification"] for r in seq_results]
+
+        # Simulate live per-move path via /api/analyze_move passing prev_opp_delta_w and allow_book
+        live_labels = []
+        prev_delta_w = None
+        allow_book = True
+        for gm in game_moves:
+            payload = {
+                "fen_before": gm["fen_before"],
+                "move_uci": gm["move_uci"],
+                "depth": 16,
+                "prev_opp_delta_w": prev_delta_w,
+                "allow_book": allow_book,
+            }
+            resp = client.post("/api/analyze_move", json=payload)
+            assert resp.status_code == 200
+            data = resp.get_json()["data"]
+            live_labels.append(data["classification"])
+            prev_delta_w = data.get("delta_w")
+            allow_book = (data["classification"] == "Book Move")
+
+        assert live_labels == seq_labels
+    finally:
+        engine_service.shutdown()
+

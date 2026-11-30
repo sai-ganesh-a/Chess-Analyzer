@@ -148,7 +148,7 @@ def identify_critical_moments(moves: list[dict[str, Any]]) -> list[dict[str, Any
     Identify critical turning points in the game.
     A moment is critical if:
     1. The evaluation swung by >= 150 centipawns or changed forced-mate sign, OR
-    2. The move was classified as a Blunder, Mistake, or Missed win AND caused a significant loss (>= 100 cp).
+    2. The move was classified as a Blunder, Mistake, or Miss AND caused a significant loss (>= 100 cp).
     """
     critical_moments = []
     valid_moves = [
