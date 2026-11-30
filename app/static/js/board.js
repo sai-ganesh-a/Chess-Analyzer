@@ -230,13 +230,74 @@ class ChessBoardUI {
             this.chess.load(this.history[this.historyIndex]);
         }
 
-        // Handle auto-promotion (default to Queen)
         const piece = this.chess.get(orig);
-        let promotion = undefined;
-        if (piece && piece.type === "p" && (dest[1] === "8" || dest[1] === "1")) {
-            promotion = "q";
+        const isPromotion = piece && piece.type === "p" && (dest[1] === "8" || dest[1] === "1");
+        if (isPromotion) {
+            const legalPromo = this.chess.moves({ square: orig, verbose: true })
+                .some((m) => m.to === dest && m.promotion);
+            if (!legalPromo) {
+                this._syncFromChess();
+                return;
+            }
+            this._promptPromotion(orig, dest, piece.color);
+            return;
         }
 
+        this._commitMove(orig, dest, undefined);
+    }
+
+    _promptPromotion(orig, dest, pieceColor) {
+        this._closePromotionPicker();
+        const overlay = document.createElement("div");
+        overlay.className = "promotion-picker-overlay";
+        overlay.style.cssText = (
+            "position:absolute;inset:0;background:rgba(15,23,42,0.55);z-index:50;"
+            + "display:flex;align-items:center;justify-content:center;"
+        );
+
+        const card = document.createElement("div");
+        card.className = "promotion-picker-card bg-dark border border-secondary rounded p-2 d-flex gap-2 shadow";
+        const choices = pieceColor === "w"
+            ? [["q", "♕", "Queen"], ["r", "♖", "Rook"], ["b", "♗", "Bishop"], ["n", "♘", "Knight"]]
+            : [["q", "♛", "Queen"], ["r", "♜", "Rook"], ["b", "♝", "Bishop"], ["n", "♞", "Knight"]];
+
+        choices.forEach(([code, glyph, title]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-outline-light btn-sm px-2 py-1 fs-4 lh-1";
+            btn.dataset.promotion = code;
+            btn.title = title;
+            btn.setAttribute("aria-label", `Promote to ${title}`);
+            btn.textContent = glyph;
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this._closePromotionPicker();
+                this._commitMove(orig, dest, code);
+            });
+            card.appendChild(btn);
+        });
+
+        overlay.addEventListener("click", () => {
+            this._closePromotionPicker();
+            this._syncFromChess();
+        });
+        overlay.appendChild(card);
+
+        if (getComputedStyle(this.container).position === "static") {
+            this.container.style.position = "relative";
+        }
+        this._promotionOverlay = overlay;
+        this.container.appendChild(overlay);
+    }
+
+    _closePromotionPicker() {
+        if (this._promotionOverlay && this._promotionOverlay.parentNode) {
+            this._promotionOverlay.parentNode.removeChild(this._promotionOverlay);
+        }
+        this._promotionOverlay = null;
+    }
+
+    _commitMove(orig, dest, promotion) {
         const fenBefore = this.chess.fen();
         const moveResult = this.chess.move({ from: orig, to: dest, promotion });
         if (!moveResult) {

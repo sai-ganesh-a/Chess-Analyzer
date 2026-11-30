@@ -516,6 +516,19 @@ def _normalize_legacy_classification(cls: str | None) -> str | None:
     return cls
 
 
+def _safe_uci_to_san(fen_before: str | None, move_uci: str | None) -> str | None:
+    if not fen_before or not move_uci:
+        return None
+    try:
+        board = chess.Board(fen_before)
+        move = chess.Move.from_uci(move_uci)
+        if move in board.legal_moves:
+            return board.san(move)
+    except Exception:
+        return None
+    return None
+
+
 @api_bp.route("/game/<int:game_id>", methods=["GET"])
 @login_required
 @handle_api_errors
@@ -547,7 +560,9 @@ def get_game(game_id: int):
                 "fen_before": m.fen_before, "fen_after": m.fen_after,
                 "eval_cp_before": m.eval_cp_before, "eval_mate_before": m.eval_mate_before,
                 "eval_cp": m.eval_cp, "eval_mate": m.eval_mate,
-                "best_move_uci": m.best_move_uci, "classification": _normalize_legacy_classification(m.classification),
+                "best_move_uci": m.best_move_uci,
+                "best_move_san": _safe_uci_to_san(m.fen_before, m.best_move_uci),
+                "classification": _normalize_legacy_classification(m.classification),
                 "ai_commentary": m.ai_commentary,
             }
             for m in moves

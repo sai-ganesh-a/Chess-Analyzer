@@ -19,33 +19,17 @@
     let evalPov = "white";
     let activeClassificationFilter = null;
 
-    const CLASSIFICATION_COLORS = {
-        "Brilliant": "#26c2a3",
-        "Great Move": "#5b9bd5",
-        "Best": "#81b64c",
-        "Excellent": "#96bc4b",
-        "Good": "#c9d94a",
-        "Book Move": "#b58863",
-        "Inaccuracy": "#f5c542",
-        "Mistake": "#f28c28",
-        "Miss": "#e05338",
-        "Blunder": "#e03c3c",
-        "Forced Move": "#9e9e9e",
-    };
+    const CLASSIFICATION_COLORS = new Proxy({}, {
+        get(_t, prop) {
+            return window.classificationColor ? window.classificationColor(String(prop)) : "#94a3b8";
+        },
+    });
 
-    const CLASSIFICATION_ABBREV = {
-        "Brilliant": "!!",
-        "Great Move": "!",
-        "Best": "★",
-        "Excellent": "✓",
-        "Good": "✓",
-        "Book Move": "📖",
-        "Inaccuracy": "?!",
-        "Mistake": "?",
-        "Miss": "✗",
-        "Blunder": "??",
-        "Forced Move": "F",
-    };
+    const CLASSIFICATION_ABBREV = new Proxy({}, {
+        get(_t, prop) {
+            return window.classificationAbbrev ? window.classificationAbbrev(String(prop)) : "";
+        },
+    });
 
     async function init() {
         try {
@@ -286,6 +270,23 @@
             if (bEl) bEl.textContent = bVal;
         };
 
+        // Style classification table badges & count colors from shared CLASSIFICATION_META
+        document.querySelectorAll("tr.clickable-row[data-classification]").forEach((row) => {
+            const key = row.dataset.classification;
+            const meta = window.getClassificationMeta ? window.getClassificationMeta(key) : null;
+            if (!meta) return;
+            const badge = row.querySelector(".classification-icon-badge");
+            if (badge) {
+                badge.textContent = meta.symbol;
+                badge.style.backgroundColor = meta.color;
+                badge.style.color = meta.textColor || "#ffffff";
+            }
+            const tds = row.querySelectorAll("td.text-end");
+            if (["Inaccuracy", "Mistake", "Miss", "Blunder"].includes(key)) {
+                tds.forEach((td) => { td.style.color = meta.color; });
+            }
+        });
+
         setRow("countWhiteBrilliant", "countBlackBrilliant", "Brilliant");
         setRow("countWhiteGreat", "countBlackGreat", "Great Move");
         setRow("countWhiteBest", "countBlackBest", "Best");
@@ -296,6 +297,7 @@
         setRow("countWhiteMistake", "countBlackMistake", "Mistake");
         setRow("countWhiteMissedWin", "countBlackMissedWin", "Miss");
         setRow("countWhiteBlunder", "countBlackBlunder", "Blunder");
+        setRow("countWhiteForced", "countBlackForced", "Forced Move");
     }
 
     function renderSkillsSection() {
@@ -422,8 +424,8 @@
             const el = document.createElement("div");
             el.className = "critical-moment-card";
 
-            const classColor = CLASSIFICATION_COLORS[item.classification] || "#e03c3c";
-            const borderCol = item.classification === "Blunder" ? "#e03c3c" : (item.classification === "Miss" ? "#e05338" : "#f28c28");
+            const classColor = CLASSIFICATION_COLORS[item.classification];
+            const borderCol = classColor;
             el.style.borderLeftColor = borderCol;
 
             let diffText = "";

@@ -533,6 +533,11 @@ main { flex: 1; }
     transition: height 0.4s ease;
 }
 
+.eval-bar-wrapper.flipped .eval-bar-white {
+    top: 0;
+    bottom: auto;
+}
+
 .eval-bar-label {
     position: absolute;
     left: 50%;

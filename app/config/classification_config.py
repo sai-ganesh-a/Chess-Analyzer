@@ -45,3 +45,4 @@ ACC_WEIGHT_MAX = 12.0             # Maximum volatility weight per move
 ACC_WINDOW_MIN = 2                # Minimum sliding window size for volatility std-dev
 ACC_WINDOW_MAX = 8                # Maximum sliding window size for volatility std-dev
 ACC_HARMONIC_FLOOR = 1.0          # Floor for move accuracy in harmonic mean denominator
+ACPL_MAX_MOVE_LOSS = 1000         # Maximum centipawn loss per move counted in game ACPL

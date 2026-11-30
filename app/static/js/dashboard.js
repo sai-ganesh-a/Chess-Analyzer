@@ -21,19 +21,11 @@
         opening: "",
     };
 
-    const CLASSIFICATION_COLORS = {
-        "Brilliant": "#1ba6a6",
-        "Great Move": "#3b82f6",
-        "Best": "#22c55e",
-        "Excellent": "#84cc16",
-        "Good": "#a3e635",
-        "Book Move": "#d5a450",
-        "Inaccuracy": "#eab308",
-        "Mistake": "#f97316",
-        "Miss": "#ef4444",
-        "Blunder": "#dc2626",
-        "Forced Move": "#94a3b8",
-    };
+    const CLASSIFICATION_COLORS = new Proxy({}, {
+        get(_t, prop) {
+            return window.classificationColor ? window.classificationColor(String(prop)) : "#94a3b8";
+        },
+    });
 
     async function init() {
         bindFilterEvents();
@@ -351,9 +343,9 @@
             return;
         }
 
-        const keys = [
+        const keys = window.CLASSIFICATION_ORDER || [
             "Brilliant", "Great Move", "Best", "Excellent", "Good",
-            "Book Move", "Inaccuracy", "Mistake", "Miss", "Blunder"
+            "Book Move", "Inaccuracy", "Mistake", "Miss", "Blunder", "Forced Move"
         ];
         const labels = keys;
         const vals = keys.map((k) => counts[k] || 0);

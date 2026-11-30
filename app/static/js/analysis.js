@@ -69,6 +69,17 @@
     let currentGameHeaders = {};
     let manualOrientation = false;
 
+    function syncOrientationVisuals() {
+        const wrapper = els.evalBarWhite ? els.evalBarWhite.parentElement : null;
+        if (wrapper) {
+            wrapper.classList.toggle("flipped", Boolean(board && board.flipped));
+        }
+        if (typeof lastTopLine !== "undefined" && lastTopLine) {
+            updateEvalBar(lastTopLine, lastAnalyzedFen);
+        }
+        updateEvalChart();
+    }
+
     function applyAutoOrientation() {
         if (manualOrientation) return;
         const sideSelect = els.playerSideSelect ? els.playerSideSelect.value : "white";
@@ -77,6 +88,7 @@
             board.flipped = shouldBeFlipped;
             board.render();
         }
+        syncOrientationVisuals();
     }
 
     function updateNameplates() {
@@ -177,6 +189,7 @@
                 manualOrientation = true;
                 board.flipBoard();
                 updateNameplates();
+                syncOrientationVisuals();
             });
         }
         
@@ -1111,18 +1124,15 @@
         const pSide = els.playerSideSelect ? els.playerSideSelect.value : "white";
         const playerSkills = (perf[pSide] || {}).skills || {};
 
-        const rows = [
-            { label: "Brilliant", key: "Brilliant", color: "#1ba6a6", icon: "gem" },
-            { label: "Great Move", key: "Great Move", color: "#4582ec", icon: "sparkles" },
-            { label: "Best", key: "Best", color: "#81b64c", icon: "star" },
-            { label: "Excellent", key: "Excellent", color: "#96bc4b", icon: "thumbs-up" },
-            { label: "Good", key: "Good", color: "#a3c258", icon: "check" },
-            { label: "Book Move", key: "Book Move", color: "#d5a450", icon: "book-open" },
-            { label: "Inaccuracy", key: "Inaccuracy", color: "#f5c542", icon: "help-circle" },
-            { label: "Mistake", key: "Mistake", color: "#f28c28", icon: "alert-circle" },
-            { label: "Miss", key: "Miss", color: "#e05338", icon: "x" },
-            { label: "Blunder", key: "Blunder", color: "#e03c3c", icon: "skull" },
-        ];
+        const rows = (window.CLASSIFICATION_ORDER || [
+            "Brilliant", "Great Move", "Best", "Excellent", "Good",
+            "Book Move", "Inaccuracy", "Mistake", "Miss", "Blunder", "Forced Move"
+        ]).map((key) => {
+            const meta = (window.getClassificationMeta ? window.getClassificationMeta(key) : null) || {
+                key, label: key, color: "#94a3b8", icon: "circle"
+            };
+            return { label: meta.label, key: meta.key, color: meta.color, icon: meta.icon };
+        });
 
         const wAcc = wPerf.accuracy !== null && wPerf.accuracy !== undefined ? `${wPerf.accuracy}%` : "-";
         const bAcc = bPerf.accuracy !== null && bPerf.accuracy !== undefined ? `${bPerf.accuracy}%` : "-";
@@ -1390,22 +1400,11 @@
     }
 
     function classificationColor(label) {
-        const colors = {
-            "Brilliant": "#1ba6a6", "Great Move": "#3b82f6", "Best": "#22c55e",
-            "Excellent": "#84cc16", "Good": "#a3e635", "Book Move": "#d5a450",
-            "Inaccuracy": "#eab308", "Mistake": "#f97316", "Blunder": "#dc2626",
-            "Miss": "#ef4444", "Forced Move": "#94a3b8",
-        };
-        return colors[label] || "#94a3b8";
+        return window.classificationColor ? window.classificationColor(label) : "#94a3b8";
     }
 
     function classificationAbbrev(label) {
-        const map = {
-            "Brilliant": "!!", "Great Move": "!", "Best": "★", "Excellent": "✓",
-            "Good": "✓", "Book Move": "B", "Inaccuracy": "?!", "Mistake": "?",
-            "Blunder": "??", "Miss": "✗", "Forced Move": "F",
-        };
-        return map[label] || "";
+        return window.classificationAbbrev ? window.classificationAbbrev(label) : "";
     }
 
     // ---------------------------------------------------------------
@@ -1443,6 +1442,10 @@
     function updateEvalBar(topLine, fen = null) {
         if (!topLine) return;
         const targetFen = fen || (typeof board !== "undefined" && board.getFen ? board.getFen() : null);
+        const wrapper = els.evalBarWhite ? els.evalBarWhite.parentElement : null;
+        if (wrapper) {
+            wrapper.classList.toggle("flipped", Boolean(typeof board !== "undefined" && board && board.flipped));
+        }
         const pct = evalBarPercentage(topLine.eval_cp, topLine.eval_mate, 1000, targetFen);
         els.evalBarWhite.style.height = `${pct}%`;
         els.evalBarLabel.textContent = formatEval(topLine.eval_cp, topLine.eval_mate, targetFen);
@@ -1588,6 +1591,7 @@
 
     function updateEvalChart() {
         if (!evalChart) return;
+        const isFlipped = Boolean(typeof board !== "undefined" && board && board.flipped);
         const labels = [0];
         const data = [0];
 
@@ -1610,9 +1614,15 @@
             } else {
                 value = (m.evalCp || 0) / 100;
             }
+            if (isFlipped) {
+                value = -value;
+            }
             data.push(value);
         });
 
+        if (evalChart.options && evalChart.options.scales && evalChart.options.scales.y && evalChart.options.scales.y.title) {
+            evalChart.options.scales.y.title.text = isFlipped ? "Pawns (Black +)" : "Pawns (White +)";
+        }
         evalChart.data.labels = labels;
         evalChart.data.datasets[0].data = data;
         evalChart.update();
@@ -1986,7 +1996,8 @@
                 evalCpBefore: m.eval_cp_before !== undefined ? m.eval_cp_before : null,
                 evalMateBefore: m.eval_mate_before !== undefined ? m.eval_mate_before : null,
                 evalCp: m.eval_cp, evalMate: m.eval_mate,
-                bestMoveUci: m.best_move_uci, bestMoveSan: null,
+                bestMoveUci: m.best_move_uci,
+                bestMoveSan: m.best_move_san || null,
                 aiComment: aiComm || null,
             });
         }

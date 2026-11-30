@@ -48,7 +48,7 @@ WIN_PROB_K = 0.00368208
 
 # Maximum centipawn loss per move considered when aggregating game-level ACPL.
 # Prevents single mate blunders (e.g. +M2 -> -M1 = 5,970 cp) from skewing game ACPL.
-MAX_CPL_PER_MOVE = 1000
+MAX_CPL_PER_MOVE = cls_cfg.ACPL_MAX_MOVE_LOSS
 
 
 def win_percent(eval_cp: int | None, eval_mate: int | None, is_terminal_loss: bool = False) -> float:

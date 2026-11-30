@@ -130,4 +130,37 @@ assert.strictEqual(computeChartEval({ eval_mate: 0, ply_number: 22 }, "white"), 
 assert.strictEqual(computeChartEval({ eval_mate: 0, ply_number: 22 }, "black"), 8, 'Black delivering mate must plot +8 in Black POV');
 
 console.log('✓ report.js chart evaluation symmetry and terminal checkmate verified.');
+
+console.log('\n--- Step 3: Testing shared classification_meta.js & Step 8 UI checks ---');
+const clsMeta = require(path.join(__dirname, '..', 'app', 'static', 'js', 'classification_meta.js'));
+const expectedKeys = [
+    'Book Move', 'Brilliant', 'Great Move', 'Best', 'Excellent',
+    'Good', 'Inaccuracy', 'Mistake', 'Miss', 'Blunder', 'Forced Move'
+];
+for (const k of expectedKeys) {
+    const entry = clsMeta.getClassificationMeta(k);
+    assert.strictEqual(entry.key, k, `Missing key ${k}`);
+    assert.ok(entry.symbol && entry.symbol.length > 0, `Missing symbol for ${k}`);
+    assert.ok(/^#[0-9a-fA-F]{6}$/.test(entry.color), `Invalid hex color for ${k}`);
+}
+// Miss vs Mistake vs Blunder must have distinct colors and symbols
+const miss = clsMeta.getClassificationMeta('Miss');
+const mistake = clsMeta.getClassificationMeta('Mistake');
+const blunder = clsMeta.getClassificationMeta('Blunder');
+assert.notStrictEqual(miss.color, mistake.color);
+assert.notStrictEqual(miss.color, blunder.color);
+assert.notStrictEqual(mistake.color, blunder.color);
+assert.notStrictEqual(miss.symbol, mistake.symbol);
+assert.notStrictEqual(miss.symbol, blunder.symbol);
+assert.strictEqual(clsMeta.getClassificationMeta('Missed win').key, 'Miss', 'Legacy Missed win normalizes to Miss');
+console.log('✓ Shared classification_meta.js verified.');
+
+const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'css', 'style.css'), 'utf8');
+assert.ok(cssSrc.includes('.eval-bar-wrapper.flipped .eval-bar-white'), 'Flipped eval bar CSS rule must exist');
+
+const boardSrc = fs.readFileSync(path.join(__dirname, '..', 'app', 'static', 'js', 'board.js'), 'utf8');
+assert.ok(boardSrc.includes('_promptPromotion('), 'Interactive promotion picker must exist in board.js');
+assert.ok(boardSrc.includes('["q"') && boardSrc.includes('["r"') && boardSrc.includes('["b"') && boardSrc.includes('["n"'), 'All 4 promotion choices (Q, R, B, N) must exist');
+console.log('✓ Flipped eval bar CSS and interactive promotion picker verified.');
+
 console.log('\nAll frontend evaluation checks PASSED!');
