@@ -36,7 +36,8 @@ def two_users_with_games(app):
 
         m1 = Move(game_id=g1.id, ply_number=1, move_uci="e2e4", move_san="e4", eval_cp=20, classification="Book Move", fen_before="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", fen_after="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")
         m2 = Move(game_id=g1.id, ply_number=2, move_uci="e7e5", move_san="e5", eval_cp=15, classification="Book Move", fen_before="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1", fen_after="rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2")
-        db.session.add_all([m1, m2])
+        m2b = Move(game_id=g1.id, ply_number=3, move_uci="g1f3", move_san="Nf3", eval_cp_before=15, eval_cp=20, classification="Best", fen_before="rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", fen_after="rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2")
+        db.session.add_all([m1, m2, m2b])
 
         # Bob's game
         g2 = Game(
@@ -126,7 +127,7 @@ def test_api_live_game_report(client):
     data = resp.get_json()
     assert data["success"] is True
     assert "performance" in data["data"]
-    assert data["data"]["performance"]["white"]["accuracy"] == 100.0
+    assert data["data"]["performance"]["white"]["accuracy"] is None  # 2-move all-book game -> None
 
 def test_api_dashboard_stats(client, two_users_with_games):
     login_user(client, username="alice", password="SecurePass123")

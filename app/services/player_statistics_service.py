@@ -21,11 +21,8 @@ from app.extensions import db
 from app.models import Game, Move, User
 from app.services.accuracy_service import (
     calculate_game_accuracies,
-    calculate_move_accuracy,
-    calculate_centipawn_loss,
-    normalize_eval_for_ply,
 )
-from app.services.game_performance_service import assign_move_phases
+from app.services.game_performance_service import assign_move_phases, compute_phase_metrics
 from app.utils.chess_utils import is_white_move_from_move
 
 
@@ -233,6 +230,12 @@ def compute_player_dashboard_data(
             annotated_moves = assign_move_phases(move_dicts)
             game_acc = calculate_game_accuracies(annotated_moves)
             player_acc = game_acc[player_side]["accuracy"]
+            player_phases = compute_phase_metrics(annotated_moves, target_player=player_side)
+            for phase_name in ("opening", "middlegame", "endgame"):
+                p_data = player_phases.get(phase_name, {})
+                if p_data.get("accuracy") is not None:
+                    phase_stats[phase_name]["accuracies"].append(p_data["accuracy"])
+                phase_stats[phase_name]["moves"] += p_data.get("moves_analyzed", 0)
 
             if player_side == "white" and player_acc is not None:
                 white_accuracies.append(player_acc)
@@ -242,16 +245,12 @@ def compute_player_dashboard_data(
             if player_acc is not None:
                 all_game_accuracies.append(player_acc)
 
-            prev_eval_cp = 0
-            prev_eval_mate = None
-
             for m in annotated_moves:
-                ply = m.get("ply_number", 1)
                 cls = m.get("classification")
                 is_white = is_white_move_from_move(m)
                 is_player_move = is_white if player_side == "white" else (not is_white)
 
-                norm_cls = "Miss" if cls.lower() in ("miss", "missed win") else cls
+                norm_cls = "Miss" if cls and cls.lower() in ("miss", "missed win") else cls
                 if is_white and norm_cls in classifications_white:
                     classifications_white[norm_cls] += 1
                 elif not is_white and norm_cls in classifications_black:
@@ -267,26 +266,6 @@ def compute_player_dashboard_data(
                     elif cls == "Inaccuracy":
                         total_inaccuracies += 1
                         game_inaccuracies += 1
-
-                    # Phase tracking for player
-                    phase = m.get("phase", "middlegame")
-                    cp_after = m.get("eval_cp")
-                    mate_after = m.get("eval_mate")
-                    cp_before = m.get("eval_cp_before", prev_eval_cp)
-                    mate_before = m.get("eval_mate_before", prev_eval_mate)
-
-                    norm_cp_before, norm_mate_before = normalize_eval_for_ply(cp_before, mate_before, is_white)
-                    norm_cp_after, norm_mate_after = normalize_eval_for_ply(cp_after, mate_after, is_white)
-
-                    acc = calculate_move_accuracy(
-                        norm_cp_before, norm_mate_before, norm_cp_after, norm_mate_after, classification=cls
-                    )
-                    if acc is not None:
-                        phase_stats[phase]["accuracies"].append(acc)
-                        phase_stats[phase]["moves"] += 1
-
-                prev_eval_cp = m.get("eval_cp")
-                prev_eval_mate = m.get("eval_mate")
 
             # Add to chronological trend chart if accuracy is computed
             trends.append({

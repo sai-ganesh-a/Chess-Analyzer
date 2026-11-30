@@ -276,10 +276,10 @@ class TestChesscomSyncAndStats:
         db.session.add(Move(
             game_id=game.id,
             ply_number=1,
-            move_san="e4",
-            move_uci="e2e4",
+            move_san="f3",
+            move_uci="f2f3",
             fen_before="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            fen_after="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            fen_after="rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
         ))
         db.session.commit()
 
@@ -304,10 +304,10 @@ class TestChesscomSyncAndStats:
         db.session.add(Move(
             game_id=game.id,
             ply_number=1,
-            move_san="e4",
-            move_uci="e2e4",
+            move_san="f3",
+            move_uci="f2f3",
             fen_before="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            fen_after="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            fen_after="rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
         ))
         db.session.commit()
 
@@ -335,10 +335,10 @@ class TestChesscomSyncAndStats:
         db.session.add(Move(
             game_id=game.id,
             ply_number=1,
-            move_san="e4",
-            move_uci="e2e4",
+            move_san="f3",
+            move_uci="f2f3",
             fen_before="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            fen_after="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+            fen_after="rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
         ))
         db.session.commit()
 

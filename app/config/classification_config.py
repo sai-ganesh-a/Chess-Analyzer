@@ -38,3 +38,10 @@ BRILLIANT_MAX_LOSS = 2.0          # Maximum win% loss (Delta-W <= 2.0%) for a Br
 BRILLIANT_MAX_WIN_BEFORE = 90.0   # Brilliant is disallowed if mover's win% before the move >= 90%
 BRILLIANT_MIN_WIN_AFTER = 50.0    # Brilliant requires mover's win% after the move >= 50% (not losing)
 SACRIFICE_MIN_CP = 200            # Minimum net material deficit (in cp, 200 = 2 pawns) after best reply
+
+# Game accuracy aggregation (Lichess-style volatility-weighted + harmonic mean)
+ACC_WEIGHT_MIN = 0.5              # Minimum volatility weight per move
+ACC_WEIGHT_MAX = 12.0             # Maximum volatility weight per move
+ACC_WINDOW_MIN = 2                # Minimum sliding window size for volatility std-dev
+ACC_WINDOW_MAX = 8                # Maximum sliding window size for volatility std-dev
+ACC_HARMONIC_FLOOR = 1.0          # Floor for move accuracy in harmonic mean denominator

@@ -1124,8 +1124,8 @@
             { label: "Blunder", key: "Blunder", color: "#e03c3c", icon: "skull" },
         ];
 
-        const wAcc = wPerf.accuracy !== null && wPerf.accuracy !== undefined ? `${wPerf.accuracy}%` : "—%";
-        const bAcc = bPerf.accuracy !== null && bPerf.accuracy !== undefined ? `${bPerf.accuracy}%` : "—%";
+        const wAcc = wPerf.accuracy !== null && wPerf.accuracy !== undefined ? `${wPerf.accuracy}%` : "-";
+        const bAcc = bPerf.accuracy !== null && bPerf.accuracy !== undefined ? `${bPerf.accuracy}%` : "-";
 
         const classificationTableRows = rows.map(r => {
             const wVal = wClasses[r.key] || 0;
@@ -1151,7 +1151,7 @@
                             <div class="text-center">
                                 <span class="badge bg-light text-dark fw-bold mb-1">WHITE</span>
                                 <div class="fs-1 fw-bold text-success">${wAcc}</div>
-                                <div class="small text-muted">ACPL: ${wPerf.acpl ?? '—'}</div>
+                                <div class="small text-muted">ACPL: ${wPerf.acpl ?? '-'}</div>
                             </div>
                             <div class="text-center text-muted fw-bold small text-uppercase">
                                 <div>Game Review</div>
@@ -1160,7 +1160,7 @@
                             <div class="text-center">
                                 <span class="badge bg-dark border text-light fw-bold mb-1">BLACK</span>
                                 <div class="fs-1 fw-bold text-info">${bAcc}</div>
-                                <div class="small text-muted">ACPL: ${bPerf.acpl ?? '—'}</div>
+                                <div class="small text-muted">ACPL: ${bPerf.acpl ?? '-'}</div>
                             </div>
                         </div>
 

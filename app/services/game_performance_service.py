@@ -16,6 +16,7 @@ from typing import Any
 import chess
 
 from app.services.accuracy_service import (
+    EXCLUDED_ACCURACY_CLASSIFICATIONS,
     MAX_CPL_PER_MOVE,
     calculate_game_accuracies,
     calculate_move_accuracy,
@@ -233,13 +234,32 @@ def compute_phase_metrics(
     phases = ["opening", "middlegame", "endgame"]
     result: dict[str, Any] = {}
 
+    # Ensure before-evals are populated on copies before slicing by phase
+    sorted_all = sorted(
+        [
+            dict(m) for m in moves
+            if isinstance(m.get("ply_number"), int) and not isinstance(m.get("ply_number"), bool)
+        ],
+        key=lambda m: m["ply_number"],
+    )
+    prev_cp: int | None = 0
+    prev_mate: int | None = None
+    prev_ply_num: int | None = 0
+    for idx_m, m in enumerate(sorted_all):
+        ply_m = m["ply_number"]
+        if m.get("eval_cp_before") is None and m.get("eval_mate_before") is None:
+            if idx_m == 0:
+                m["eval_cp_before"] = 0
+                m["eval_mate_before"] = None
+            elif prev_ply_num is not None and ply_m == prev_ply_num + 1:
+                m["eval_cp_before"] = prev_cp
+                m["eval_mate_before"] = prev_mate
+        prev_cp = m.get("eval_cp")
+        prev_mate = m.get("eval_mate")
+        prev_ply_num = ply_m
+
     for phase in phases:
-        phase_moves = [
-            m for m in moves
-            if m.get("phase") == phase
-            and isinstance(m.get("ply_number"), int)
-            and not isinstance(m.get("ply_number"), bool)
-        ]
+        phase_moves = [m for m in sorted_all if m.get("phase") == phase]
         if target_player:
             if target_player.lower() == "white":
                 phase_moves = [m for m in phase_moves if is_white_move_from_move(m)]
@@ -251,9 +271,6 @@ def compute_phase_metrics(
             "Brilliant": 0, "Great Move": 0, "Best": 0, "Excellent": 0, "Good": 0,
             "Book Move": 0, "Inaccuracy": 0, "Mistake": 0, "Miss": 0, "Blunder": 0, "Forced Move": 0,
         }
-        accuracies: list[float] = []
-        cpl_list: list[int] = []
-
         for m in phase_moves:
             cls = m.get("classification")
             if cls:
@@ -261,28 +278,18 @@ def compute_phase_metrics(
                 if norm_cls in classifications:
                     classifications[norm_cls] += 1
 
-            ply = m.get("ply_number", 1)
-            is_white = is_white_move_from_move(m)
-
-            eval_after_cp = m.get("eval_cp")
-            eval_after_mate = m.get("eval_mate")
-            eval_before_cp = m.get("eval_cp_before")
-            eval_before_mate = m.get("eval_mate_before")
-
-            cp_before_mover, mate_before_mover = normalize_eval_for_ply(eval_before_cp, eval_before_mate, is_white)
-            cp_after_mover, mate_after_mover = normalize_eval_for_ply(eval_after_cp, eval_after_mate, is_white)
-
-            acc = calculate_move_accuracy(cp_before_mover, mate_before_mover, cp_after_mover, mate_after_mover, classification=cls)
-            if acc is not None:
-                accuracies.append(acc)
-
-            cpl = calculate_centipawn_loss(cp_before_mover, mate_before_mover, cp_after_mover, mate_after_mover)
-            if cpl is not None:
-                cpl_list.append(min(cpl, MAX_CPL_PER_MOVE))
+        phase_acc_res = calculate_game_accuracies(phase_moves)
+        if target_player:
+            side_key = "white" if target_player.lower() == "white" else "black"
+            avg_acc = phase_acc_res[side_key]["accuracy"]
+            avg_cpl = phase_acc_res[side_key]["acpl"]
+        else:
+            accs = [s["accuracy"] for s in (phase_acc_res["white"], phase_acc_res["black"]) if s["accuracy"] is not None]
+            cpls = [s["acpl"] for s in (phase_acc_res["white"], phase_acc_res["black"]) if s["acpl"] is not None]
+            avg_acc = round(sum(accs) / len(accs), 1) if accs else None
+            avg_cpl = round(sum(cpls) / len(cpls), 1) if cpls else None
 
         moves_count = len(phase_moves)
-        avg_acc = round(sum(accuracies) / len(accuracies), 1) if accuracies else None
-        avg_cpl = round(sum(cpl_list) / len(cpl_list), 1) if cpl_list else None
 
         result[phase] = {
             "moves_analyzed": moves_count,
@@ -381,9 +388,10 @@ def compute_player_skills(
 
         cp_before_mover, mate_before_mover = normalize_eval_for_ply(eval_cp_before, eval_mate_before, is_w)
         cp_after_mover, mate_after_mover = normalize_eval_for_ply(eval_cp_after, eval_mate_after, is_w)
-        acc = calculate_move_accuracy(cp_before_mover, mate_before_mover, cp_after_mover, mate_after_mover, classification=m.get("classification"))
-        if acc is not None:
-            move_accs.append(acc)
+        if m.get("classification") not in EXCLUDED_ACCURACY_CLASSIFICATIONS:
+            acc = calculate_move_accuracy(cp_before_mover, mate_before_mover, cp_after_mover, mate_after_mover, classification=m.get("classification"))
+            if acc is not None:
+                move_accs.append(acc)
 
     # 1. Overall Accuracy
     accuracy_score = overall_accuracy
@@ -518,7 +526,10 @@ def generate_game_performance_report(
     opponent_name = game_dict.get("black" if effective_side == "white" else "white", "Opponent")
 
     total_analyzed = (accuracies["white"]["moves_analyzed"] or 0) + (accuracies["black"]["moves_analyzed"] or 0)
-    is_analyzed = total_analyzed > 0
+    is_analyzed = total_analyzed > 0 or any(
+        m.get("classification") is not None or m.get("eval_cp") is not None or m.get("eval_mate") is not None
+        for m in annotated_moves
+    )
 
     return {
         "game_info": {

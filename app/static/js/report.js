@@ -270,10 +270,10 @@
         const tableAccWhite = document.getElementById("tableAccWhite");
         const tableAccBlack = document.getElementById("tableAccBlack");
         if (tableAccWhite) {
-            tableAccWhite.textContent = whitePerf.accuracy !== null && whitePerf.accuracy !== undefined ? `${whitePerf.accuracy}%` : "N/A";
+            tableAccWhite.textContent = whitePerf.accuracy !== null && whitePerf.accuracy !== undefined ? `${whitePerf.accuracy}%` : "-";
         }
         if (tableAccBlack) {
-            tableAccBlack.textContent = blackPerf.accuracy !== null && blackPerf.accuracy !== undefined ? `${blackPerf.accuracy}%` : "N/A";
+            tableAccBlack.textContent = blackPerf.accuracy !== null && blackPerf.accuracy !== undefined ? `${blackPerf.accuracy}%` : "-";
         }
 
         // Classification counts

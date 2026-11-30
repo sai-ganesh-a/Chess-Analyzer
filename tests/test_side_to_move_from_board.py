@@ -18,7 +18,7 @@ def test_standard_start_color_eval_and_accuracy(app):
     """Standard start: ply 1 is White, ply 2 is Black."""
     with app.app_context():
         try:
-            parsed = parse_pgn("1. e4 e5 1-0")
+            parsed = parse_pgn("1. f3 e5 2. g4 Qh4# 0-1")
             assert parsed["moves"][0]["ply_number"] == 1
             assert parsed["moves"][0]["side"] == "white"
             assert parsed["moves"][1]["ply_number"] == 2
@@ -40,8 +40,8 @@ def test_standard_start_color_eval_and_accuracy(app):
                 }
                 for r in res
             ])
-            assert acc["white"]["moves_analyzed"] == 1
-            assert acc["black"]["moves_analyzed"] == 1
+            assert acc["white"]["moves_analyzed"] == 2
+            assert acc["black"]["moves_analyzed"] == 1  # e5 is Book Move (excluded), Qh4# is Best
         finally:
             engine_service.shutdown()
 

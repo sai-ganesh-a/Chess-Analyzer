@@ -84,7 +84,8 @@ class TestGamePerformanceService:
         assert report["game_info"]["perspective_side"] == "white"
         assert "white" in report["performance"]
         assert "black" in report["performance"]
-        assert report["performance"]["white"]["accuracy"] is not None
+        assert report["performance"]["white"]["accuracy"] is None  # Only Book Move played
+        assert report["performance"]["black"]["accuracy"] == 100.0
         assert "opening" in report["performance"]["white"]["phase_metrics"]
         assert "critical_moments" in report
 
@@ -406,8 +407,8 @@ class TestGamePerformanceService:
         sk = compute_player_skills(moves, "white", pm, 100.0)
         assert sk["tactics"] is None
         assert sk["accuracy"] == 100.0
-        assert sk["opening"] == 100.0
-        assert sk["consistency"] == 100.0
+        assert sk["opening"] is None
+        assert sk["consistency"] is None
 
     def test_ec_c2_mixed_cp_and_mate_with_book_forced_preserves_ec_c1(self):
         # 1 Mistake (10.0) + 2 Best + 1 unclassified mate=0 (EC-C1) + 2 Book + 1 Forced -> 4 eligible

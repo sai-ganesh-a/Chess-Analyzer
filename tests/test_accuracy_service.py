@@ -91,7 +91,7 @@ class TestAccuracyService:
         ]
         result = calculate_game_accuracies(moves)
         assert "white" in result and "black" in result
-        assert result["white"]["moves_analyzed"] == 2
+        assert result["white"]["moves_analyzed"] == 1  # Book Move excluded
         assert result["black"]["moves_analyzed"] == 2
         assert result["white"]["accuracy"] is not None
         assert result["black"]["accuracy"] is not None
@@ -303,9 +303,9 @@ class TestAccuracyService:
             {"ply_number": 3, "eval_cp": None, "eval_mate": None, "eval_cp_before": None, "eval_mate_before": None, "classification": "Book Move"},
         ]
         res = calculate_game_accuracies(moves)
-        assert res["white"]["moves_analyzed"] == 2
+        assert res["white"]["moves_analyzed"] == 1  # Book Move on ply 3 excluded
         assert res["white"]["accuracy"] == 100.0
-        # Ply 3 has None evals so ACPL only averages ply 1 (0 CPL)
+        # Ply 3 is excluded Book Move so ACPL only averages ply 1 (0 CPL)
         assert res["white"]["acpl"] == 0.0
         assert res["black"]["moves_analyzed"] == 1
         assert res["black"]["accuracy"] == 100.0
@@ -324,10 +324,10 @@ class TestAccuracyService:
             {"ply_number": 5, "eval_cp": -450, "classification": "Mistake"},
         ]
         res = calculate_game_accuracies(moves)
-        # White: ply 1 (100.0, 0 CPL), ply 3 (unpaired -> None), ply 5 (valid pair -210 -> -450, 240 CPL)
-        assert res["white"]["moves_analyzed"] == 2
+        # White: ply 1 (Book Move excluded), ply 3 (unpaired -> None), ply 5 (valid pair -210 -> -450, 240 CPL)
+        assert res["white"]["moves_analyzed"] == 1
         assert res["white"]["accuracy"] < 100.0
-        assert res["white"]["acpl"] == 120.0
+        assert res["white"]["acpl"] == 240.0
         # Black: ply 2 (None), ply 4 (valid pair -200 -> -210, Best -> 100.0, 0 CPL)
         assert res["black"]["moves_analyzed"] == 1
         assert res["black"]["accuracy"] == 100.0

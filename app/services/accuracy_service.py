@@ -39,7 +39,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from app.config import classification_config as cls_cfg
 from app.utils.chess_utils import is_white_move_from_move
+from app.utils.eval_utils import checkmate_winner_from_fen
 
 # Standard logistic scaling factor for centipawns to win percentage
 WIN_PROB_K = 0.00368208
@@ -100,7 +102,7 @@ def calculate_move_accuracy(
     All evaluations must be from the perspective of the player making the move.
     Returns None if evaluations are missing and move cannot be scored.
     """
-    if classification in ("Book Move", "Forced Move", "Best", "Great Move"):
+    if classification in ("Book Move", "Forced Move", "Best", "Great Move", "Brilliant"):
         return 100.0
 
     if cp_before_mover is None and mate_before_mover is None:
@@ -176,21 +178,57 @@ def normalize_eval_for_ply(
     return norm_cp, norm_mate
 
 
+def _white_win_percent(
+    eval_cp_w: int | None,
+    eval_mate_w: int | None,
+    fen_after: str | None = None,
+    is_white_move: bool | None = None,
+) -> float | None:
+    """Convert a White-perspective evaluation to White's win% (0..100)."""
+    if eval_mate_w is not None:
+        if eval_mate_w > 0:
+            return cls_cfg.MATE_WIN_CAP
+        if eval_mate_w < 0:
+            return cls_cfg.MATE_LOSS_FLOOR
+        winner = checkmate_winner_from_fen(fen_after) if fen_after else None
+        if winner == "white":
+            return 100.0
+        if winner == "black":
+            return 0.0
+        if is_white_move is not None:
+            return 100.0 if is_white_move else 0.0
+        return 100.0
+    if eval_cp_w is None or (isinstance(eval_cp_w, float) and math.isnan(eval_cp_w)):
+        return None
+    return win_percent(eval_cp_w, None)
+
+
+def _window_volatility_weight(win_seq: list[float | None], seq_end_idx: int, window_size: int) -> float:
+    """
+    Compute population standard deviation over the sliding window ending at
+    `seq_end_idx` (inclusive) in `win_seq`, clamped to [ACC_WEIGHT_MIN, ACC_WEIGHT_MAX].
+    """
+    start = max(0, seq_end_idx - window_size + 1)
+    vals = [v for v in win_seq[start : seq_end_idx + 1] if v is not None]
+    if len(vals) < 2:
+        return cls_cfg.ACC_WEIGHT_MIN
+    mean = sum(vals) / len(vals)
+    variance = sum((x - mean) ** 2 for x in vals) / len(vals)
+    stdev = math.sqrt(variance)
+    return max(cls_cfg.ACC_WEIGHT_MIN, min(cls_cfg.ACC_WEIGHT_MAX, stdev))
+
+
+EXCLUDED_ACCURACY_CLASSIFICATIONS = {"Book Move", "Forced Move"}
+
+
 def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
     """
-    Calculate estimated accuracy and stats for both White and Black from
-    a list of move dictionaries.
-    Each move dict may contain:
-    - ply_number (int)
-    - eval_cp / eval_mate (after move, White POV)
-    - eval_cp_before / eval_mate_before (optional; if missing, taken from previous move)
-    - classification (str)
-    """
-    white_accuracies: list[float] = []
-    black_accuracies: list[float] = []
-    white_cpl: list[int] = []
-    black_cpl: list[int] = []
+    Calculate Lichess-style volatility-weighted + harmonic-mean accuracy and ACPL
+    for both White and Black from a list of move dictionaries.
 
+    Book Move and Forced Move are excluded from both accuracy and ACPL averages.
+    If a side has no counted moves, its accuracy and acpl are None.
+    """
     # Filter out malformed moves with missing/non-integer ply_number without fabricating side-to-move
     valid_moves = [
         m for m in moves
@@ -199,14 +237,23 @@ def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
 
     # Sort moves by ply
     sorted_moves = sorted(valid_moves, key=lambda m: m["ply_number"])
+    if not sorted_moves:
+        return {
+            "white": {"accuracy": None, "moves_analyzed": 0, "acpl": None},
+            "black": {"accuracy": None, "moves_analyzed": 0, "acpl": None},
+        }
 
     prev_eval_cp: int | None = 0
     prev_eval_mate: int | None = None
     prev_ply: int | None = 0
 
+    win_seq: list[float | None] = []
+    per_move_records: list[tuple[bool, float | None, int | None, str | None]] = []
+
     for idx, move in enumerate(sorted_moves):
         ply = move["ply_number"]
         is_white = is_white_move_from_move(move)
+        cls = move.get("classification")
 
         eval_after_w_cp = move.get("eval_cp")
         eval_after_w_mate = move.get("eval_mate")
@@ -238,36 +285,76 @@ def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
             eval_before_w_cp = None
             eval_before_w_mate = None
 
+        if idx == 0:
+            win_seq.append(_white_win_percent(eval_before_w_cp, eval_before_w_mate))
+
+        win_seq.append(
+            _white_win_percent(
+                eval_after_w_cp,
+                eval_after_w_mate,
+                fen_after=move.get("fen_after"),
+                is_white_move=is_white,
+            )
+        )
+
         # Convert both to mover's perspective
         cp_before, mate_before = normalize_eval_for_ply(eval_before_w_cp, eval_before_w_mate, is_white)
         cp_after, mate_after = normalize_eval_for_ply(eval_after_w_cp, eval_after_w_mate, is_white)
 
         acc = calculate_move_accuracy(
             cp_before, mate_before, cp_after, mate_after,
-            classification=move.get("classification"),
+            classification=cls,
         )
         cpl = calculate_centipawn_loss(cp_before, mate_before, cp_after, mate_after)
+        capped_cpl = min(cpl, MAX_CPL_PER_MOVE) if cpl is not None else None
+
+        per_move_records.append((is_white, acc, capped_cpl, cls))
+
+        prev_eval_cp = eval_after_w_cp
+        prev_eval_mate = eval_after_w_mate
+        prev_ply = ply
+
+    num_plies = len(sorted_moves)
+    window_size = max(
+        cls_cfg.ACC_WINDOW_MIN,
+        min(cls_cfg.ACC_WINDOW_MAX, num_plies // 10),
+    )
+
+    white_pairs: list[tuple[float, float]] = []
+    black_pairs: list[tuple[float, float]] = []
+    white_cpl: list[int] = []
+    black_cpl: list[int] = []
+
+    for k, (is_white, acc, capped_cpl, cls) in enumerate(per_move_records):
+        if cls in EXCLUDED_ACCURACY_CLASSIFICATIONS:
+            continue
+
+        weight = _window_volatility_weight(win_seq, k + 1, window_size)
 
         if acc is not None:
             if is_white:
-                white_accuracies.append(acc)
+                white_pairs.append((weight, acc))
             else:
-                black_accuracies.append(acc)
+                black_pairs.append((weight, acc))
 
-        if cpl is not None:
-            capped_cpl = min(cpl, MAX_CPL_PER_MOVE)
+        if capped_cpl is not None:
             if is_white:
                 white_cpl.append(capped_cpl)
             else:
                 black_cpl.append(capped_cpl)
 
-        # Update previous for next ply
-        prev_eval_cp = eval_after_w_cp
-        prev_eval_mate = eval_after_w_mate
-        prev_ply = ply
+    def _aggregate(pairs: list[tuple[float, float]]) -> float | None:
+        if not pairs:
+            return None
+        total_w = sum(w for w, _ in pairs)
+        weighted_mean = sum(w * a for w, a in pairs) / total_w
+        harmonic_mean = len(pairs) / sum(
+            1.0 / max(a, cls_cfg.ACC_HARMONIC_FLOOR) for _, a in pairs
+        )
+        return round((weighted_mean + harmonic_mean) / 2.0, 1)
 
-    white_avg = round(sum(white_accuracies) / len(white_accuracies), 1) if white_accuracies else None
-    black_avg = round(sum(black_accuracies) / len(black_accuracies), 1) if black_accuracies else None
+    white_avg = _aggregate(white_pairs)
+    black_avg = _aggregate(black_pairs)
 
     white_acpl = round(sum(white_cpl) / len(white_cpl), 1) if white_cpl else None
     black_acpl = round(sum(black_cpl) / len(black_cpl), 1) if black_cpl else None
@@ -275,12 +362,12 @@ def calculate_game_accuracies(moves: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "white": {
             "accuracy": white_avg,
-            "moves_analyzed": len(white_accuracies),
+            "moves_analyzed": len(white_pairs),
             "acpl": white_acpl,
         },
         "black": {
             "accuracy": black_avg,
-            "moves_analyzed": len(black_accuracies),
+            "moves_analyzed": len(black_pairs),
             "acpl": black_acpl,
         },
     }
