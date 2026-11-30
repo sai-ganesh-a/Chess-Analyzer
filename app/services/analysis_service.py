@@ -14,6 +14,7 @@ from typing import Any
 
 import chess
 
+from app.config import classification_config as cls_cfg
 from app.services.accuracy_service import win_percent
 from app.services.engine_service import EngineLine, engine_service
 from app.services.opening_service import is_book_position
@@ -21,18 +22,13 @@ from config import Config
 
 logger = logging.getLogger(__name__)
 
-# Win-probability loss (Delta-W in percentage points) thresholds for move classification:
-# - Excellent: Delta-W <= 2.0%
-# - Good: Delta-W <= 6.0%
-# - Inaccuracy: Delta-W <= 12.0%
-# - Mistake: Delta-W <= 25.0%
-# - Blunder: Delta-W > 25.0%
+# Win-probability loss (Delta-W in percentage points) thresholds for move classification
 WIN_PROB_CLASSIFICATION_THRESHOLDS = [
-    ("Excellent", 2.0),
-    ("Good", 6.0),
-    ("Inaccuracy", 12.0),
-    ("Mistake", 25.0),
-    ("Blunder", 100.0),
+    ("Excellent", cls_cfg.EXCELLENT_MAX_WIN_LOSS),
+    ("Good", cls_cfg.GOOD_MAX_WIN_LOSS),
+    ("Inaccuracy", cls_cfg.INACCURACY_MAX_WIN_LOSS),
+    ("Mistake", cls_cfg.MISTAKE_MAX_WIN_LOSS),
+    ("Blunder", cls_cfg.BLUNDER_MAX_WIN_LOSS),
 ]
 
 # Centipawn loss thresholds preserved for backward compatibility
@@ -302,6 +298,161 @@ def _evaluate_gate_a2(
         return False
 
 
+def _outcome_class(win_pct: float) -> str:
+    """Map mover win% into losing / equal / winning outcome classes."""
+    if win_pct < cls_cfg.OUTCOME_LOSING_WIN_MAX:
+        return "losing"
+    if win_pct <= cls_cfg.OUTCOME_EQUAL_WIN_MAX:
+        return "equal"
+    return "winning"
+
+
+def _is_trivial_recapture(board_before: chess.Board | None, played_uci: str) -> bool:
+    """
+    Return True if the played move is a straightforward recapture onto the square
+    where the opponent just captured on the immediately preceding ply.
+    """
+    if board_before is None or not board_before.move_stack:
+        return False
+    try:
+        played_move = chess.Move.from_uci(played_uci)
+    except ValueError:
+        return False
+    if not board_before.is_capture(played_move):
+        return False
+
+    prev_move = board_before.move_stack[-1]
+    if prev_move.to_square != played_move.to_square:
+        return False
+
+    attacker = board_before.piece_at(played_move.from_square)
+    target = board_before.piece_at(played_move.to_square)
+    if attacker is None or target is None:
+        return False
+    return PIECE_VALUES_CP.get(attacker.piece_type, 0) <= PIECE_VALUES_CP.get(target.piece_type, 0)
+
+
+def _has_hanging_or_underdefended_sacrifice(
+    board_after_move: chess.Board,
+    moved_to_sq: int,
+    mover_color: bool,
+) -> bool:
+    """
+    Static exchange check on the position immediately after the played move:
+    returns True if the moved piece (or another non-king piece of the mover)
+    can be captured for free (undefended) or by a strictly lower-value piece.
+    """
+    opp_color = not mover_color
+    candidate_squares = [moved_to_sq] + [
+        sq
+        for pt in (chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT)
+        for sq in board_after_move.pieces(pt, mover_color)
+        if sq != moved_to_sq
+    ]
+
+    for sq in candidate_squares:
+        victim = board_after_move.piece_at(sq)
+        if victim is None or victim.color != mover_color or victim.piece_type == chess.KING:
+            continue
+        attackers = board_after_move.attackers(opp_color, sq)
+        if not attackers:
+            continue
+
+        victim_val = PIECE_VALUES_CP.get(victim.piece_type, 0)
+        is_defended = bool(board_after_move.attackers(mover_color, sq))
+        if not is_defended:
+            if victim_val >= 100:
+                return True
+        else:
+            min_attacker_val = min(
+                PIECE_VALUES_CP.get(board_after_move.piece_at(a_sq).piece_type, 9999)
+                for a_sq in attackers
+                if board_after_move.piece_at(a_sq) is not None
+            )
+            if min_attacker_val < victim_val:
+                return True
+
+    return False
+
+
+def _evaluate_brilliant_move(
+    cp_before: int,
+    cp_after: int,
+    mate_before: int | None,
+    mate_after: int | None,
+    played_uci: str,
+    board_before: chess.Board | None,
+    multipv_lines: list[EngineLine] | None,
+    opp_best_uci: str | None = None,
+) -> bool:
+    """
+    Brilliant = sound move (win% loss <= BRILLIANT_MAX_LOSS) with a real material
+    sacrifice (after opponent's best reply, mover material is lower by >= SACRIFICE_MIN_CP
+    and moved/nearby piece can be captured for free or by a lower-value piece),
+    while not already winning (win% before < 90%) and not losing after (win% after >= 50%).
+    """
+    if board_before is None:
+        return False
+
+    if mate_before is not None and mate_before > 0:
+        return False
+    w_before = win_percent(cp_before, mate_before)
+    if w_before >= cls_cfg.BRILLIANT_MAX_WIN_BEFORE:
+        return False
+
+    w_after = win_percent(cp_after, mate_after)
+    if w_after < cls_cfg.BRILLIANT_MIN_WIN_AFTER:
+        return False
+
+    delta_w = max(0.0, w_before - w_after)
+    if delta_w > cls_cfg.BRILLIANT_MAX_LOSS:
+        return False
+
+    if _is_trivial_recapture(board_before, played_uci):
+        return False
+
+    try:
+        played_move = chess.Move.from_uci(played_uci)
+    except ValueError:
+        return False
+    if played_move not in board_before.legal_moves:
+        return False
+
+    mover_is_white = board_before.turn == chess.WHITE
+    mover_color = board_before.turn
+    bal_0 = _material_balance_cp(board_before, mover_is_white)
+
+    b1 = board_before.copy()
+    b1.push(played_move)
+    if b1.is_checkmate():
+        return False
+
+    if not _has_hanging_or_underdefended_sacrifice(b1, played_move.to_square, mover_color):
+        return False
+
+    reply_uci = opp_best_uci
+    if not reply_uci and multipv_lines:
+        m1 = multipv_lines[0]
+        if m1.pv_uci and len(m1.pv_uci) >= 2 and m1.pv_uci[0] == played_uci:
+            reply_uci = m1.pv_uci[1]
+
+    if not reply_uci:
+        return False
+
+    try:
+        reply_move = chess.Move.from_uci(reply_uci)
+    except ValueError:
+        return False
+    if reply_move not in b1.legal_moves:
+        return False
+
+    b2 = b1.copy()
+    b2.push(reply_move)
+    bal_2 = _material_balance_cp(b2, mover_is_white)
+
+    return (bal_2 - bal_0) <= -cls_cfg.SACRIFICE_MIN_CP
+
+
 def _evaluate_great_move(
     cp_before: int,
     cp_after: int,
@@ -312,59 +463,47 @@ def _evaluate_great_move(
     played_uci: str,
 ) -> bool:
     """
-    Evaluate if played engine-best move qualifies for Great Move under approved gates.
-    Phase 9 - Stage 2C-7B-2: Gate A1 (Persistent Positional Sacrifice) & Gate A2 (Tactical Combination).
-    Returns True if either Gate A1 or Gate A2 is satisfied with verified engine evidence, False otherwise.
+    GREAT = played move is the engine's top move AND MultiPV >= 2 evidence shows:
+    (a) only-move: win%(top move) - win%(second best) >= GREAT_GAP, or
+    (b) outcome change: top move improves result class relative to second-best MultiPV line
+        (e.g. M2 is losing/equal while M1 is equal/winning).
+    Disallowed when MultiPV < 2, win%(before) >= GREAT_MAX_WIN_BEFORE, already mating,
+    forced, or trivial recapture.
     """
     if multipv_lines is None or len(multipv_lines) < 2 or board_before is None:
         return False
 
-    mover_is_white = board_before.turn == chess.WHITE
-
-    # Shared Exclusion 1: Garbage Time / Runaway Advantage
-    # E(T0) >= +700 cp, Win%(T0) >= 98.0%, or mover already holds forced mate in <= 5 plies
-    w_before = win_percent(cp_before, mate_before)
-    if w_before >= 98.0 or cp_before >= 700 or (mate_before is not None and 0 < mate_before <= 5):
+    if mate_before is not None and mate_before > 0:
         return False
 
-    # Shared Exclusion 2: Lost Cause / Dead Lost
-    # E(T1) <= -500 cp, Win%(T1) <= 5.0%, or opponent retains forced mate in <= 3 plies
-    w_after = win_percent(cp_after, mate_after)
-    if w_after <= 5.0 or cp_after <= -500 or (mate_after is not None and -3 <= mate_after < 0):
+    w_before = win_percent(cp_before, mate_before)
+    if w_before >= cls_cfg.GREAT_MAX_WIN_BEFORE:
+        return False
+
+    if _is_trivial_recapture(board_before, played_uci):
         return False
 
     m1_line = multipv_lines[0]
     m2_line = multipv_lines[1]
-    m3_line = multipv_lines[2] if len(multipv_lines) >= 3 else None
-
-    # M1 line must match played move
     if m1_line.best_move_uci != played_uci:
         return False
 
-    # Gate A1: Persistent Positional Sacrifice
-    if _evaluate_gate_a1(
-        board_before=board_before,
-        played_uci=played_uci,
-        m1_line=m1_line,
-        m2_line=m2_line,
-        m3_line=m3_line,
-        mover_is_white=mover_is_white,
-        cp_after=cp_after,
-        mate_after=mate_after,
-    ):
+    mover_is_white = board_before.turn == chess.WHITE
+    cp_1 = _signed_cp_for_side(m1_line.eval_cp, m1_line.eval_mate, mover_is_white)
+    mate_1 = m1_line.eval_mate if mover_is_white else (-m1_line.eval_mate if m1_line.eval_mate is not None else None)
+    w_1 = win_percent(cp_1, mate_1)
+
+    cp_2 = _signed_cp_for_side(m2_line.eval_cp, m2_line.eval_mate, mover_is_white)
+    mate_2 = m2_line.eval_mate if mover_is_white else (-m2_line.eval_mate if m2_line.eval_mate is not None else None)
+    w_2 = win_percent(cp_2, mate_2)
+
+    # (a) Only-move MultiPV gap
+    if (w_1 - w_2) >= cls_cfg.GREAT_GAP:
         return True
 
-    # Gate A2: Tactical Combination
-    if _evaluate_gate_a2(
-        board_before=board_before,
-        played_uci=played_uci,
-        m1_line=m1_line,
-        m2_line=m2_line,
-        m3_line=m3_line,
-        mover_is_white=mover_is_white,
-        cp_after=cp_after,
-        mate_after=mate_after,
-    ):
+    # (b) Outcome class improvement compared against the second-best MultiPV line
+    rank = {"losing": 0, "equal": 1, "winning": 2}
+    if rank[_outcome_class(w_1)] > rank[_outcome_class(w_2)]:
         return True
 
     return False
@@ -628,24 +767,15 @@ def classify_move(
     fen_after: str | None = None,
     allow_book: bool = True,
     book_max_ply: int | None = None,
+    opp_best_uci: str | None = None,
 ) -> str:
     """
     Classify a played move by comparing the evaluation before and after it
     was played, both expressed from the mover's own perspective (so a
     positive number is always good for the side that just moved).
-    Uses full-precision win-probability delta (Delta-W) calibrated with
-    mate-aware heuristics to prevent false blunders and misleading classifications.
-    Phase 9 - Stage 2C-7B-1: Integrated Great Move evaluator (Gate A2: Tactical Combination).
+    Priority order: Book > Forced > Brilliant > Great > Best > Excellent > Good > ...
     """
     max_book_ply = book_max_ply if book_max_ply is not None else Config.BOOK_MAX_PLY
-
-    # 1. Forced Move
-    if is_only_legal_move:
-        return "Forced Move"
-
-    # 2. Terminal checkmate delivered by the mover: always Best move
-    if mate_after == 0:
-        return "Best"
 
     # Compute win-probability delta early so Book Move takes priority over Best/Excellent/Good
     # while never masking an Inaccuracy/Mistake/Blunder.
@@ -653,19 +783,50 @@ def classify_move(
     w_after = win_percent(cp_after, mate_after)
     delta_w = max(0.0, w_before - w_after)
 
-    # 2b. Real Opening Book Move (EPD lookup on position AFTER move, capped at BOOK_MAX_PLY)
+    # 1. Book Move (highest priority when in opening book and sound)
     if (
         allow_book
         and ply_number <= max_book_ply
         and fen_after
         and mate_before is None
         and mate_after is None
-        and delta_w <= 6.0
+        and delta_w <= cls_cfg.BOOK_MAX_WIN_LOSS
         and is_book_position(fen_after)
     ):
         return "Book Move"
 
-    # 3. Move played matches engine's top choice
+    # 2. Forced Move
+    if is_only_legal_move:
+        return "Forced Move"
+
+    # 3. Brilliant Move (sound sacrifice, not already winning >= 90%, not losing after < 50%)
+    if _evaluate_brilliant_move(
+        cp_before=cp_before,
+        cp_after=cp_after,
+        mate_before=mate_before,
+        mate_after=mate_after,
+        played_uci=played_uci,
+        board_before=board_before,
+        multipv_lines=multipv_lines,
+        opp_best_uci=opp_best_uci,
+    ):
+        return "Brilliant"
+
+    # 4. Terminal checkmate delivered by the mover: always Best (or Great if not already winning)
+    if mate_after == 0:
+        if best_uci and played_uci == best_uci and _evaluate_great_move(
+            cp_before=cp_before,
+            cp_after=cp_after,
+            mate_before=mate_before,
+            mate_after=mate_after,
+            multipv_lines=multipv_lines,
+            board_before=board_before,
+            played_uci=played_uci,
+        ):
+            return "Great Move"
+        return "Best"
+
+    # 5. Move played matches engine's top choice -> Great Move or Best
     if best_uci and played_uci == best_uci:
         if _evaluate_great_move(
             cp_before=cp_before,
@@ -686,45 +847,41 @@ def classify_move(
             if mate_after <= mate_before - 1:
                 return "Best"
             delay = mate_after - mate_before
-            # Slight delay (e.g. 1-2 moves, Mate 1 -> Mate 2 or 3): Good
-            if delay <= 2:
+            if delay <= cls_cfg.MATE_DELAY_GOOD_MAX:
                 return "Good"
-            # Larger delay (e.g. Mate 1 -> Mate 5, Mate 2 -> Mate 6): Inaccuracy
             return "Inaccuracy"
 
         # 4b. Winning mate -> decisive winning centipawn position (missed mate but crushing win)
-        if mate_after is None and cp_after >= 300:
-            if cp_after >= 600:
+        if mate_after is None and cp_after >= cls_cfg.MATE_LOST_WINNING_CP_MIN:
+            if cp_after >= cls_cfg.MATE_LOST_GOOD_CP_MIN:
                 return "Good"
             return "Inaccuracy"
 
     # 5. Winning position -> losing position (Win to Loss: Blunder)
-    was_winning = (mate_before is not None and mate_before > 0) or cp_before >= 300
-    is_losing = (mate_after is not None and mate_after < 0) or cp_after <= -200
+    was_winning = (mate_before is not None and mate_before > 0) or cp_before >= cls_cfg.WINNING_CP_THRESHOLD
+    is_losing = (mate_after is not None and mate_after < 0) or cp_after <= cls_cfg.LOSING_CP_THRESHOLD
     if was_winning and is_losing:
         return "Blunder"
 
     # 6. Winning position -> genuinely drawn / equal position (Missed win)
-    # Genuinely drawn: stalemate or evaluation within +/- 75 cp
-    is_drawn = is_stalemate or (mate_after is None and -75 <= cp_after <= 75)
+    is_drawn = is_stalemate or (mate_after is None and -cls_cfg.DRAWN_CP_BAND <= cp_after <= cls_cfg.DRAWN_CP_BAND)
     loss = max(cp_before - cp_after, 0)
-    if was_winning and is_drawn and loss >= 200:
+    if was_winning and is_drawn and loss >= cls_cfg.MISSED_WIN_MIN_CP_LOSS:
         return "Missed win"
 
     # 7. Losing position -> drawing position (Defensive save / perpetual / stalemate)
-    was_losing = (mate_before is not None and mate_before < 0) or cp_before <= -300
+    was_losing = (mate_before is not None and mate_before < 0) or cp_before <= cls_cfg.WAS_LOSING_CP_THRESHOLD
     if was_losing and is_drawn:
         return "Good"
 
     # 8. Standard win-probability-based classification
-    # Improving or evaluation-preserving non-best move receives Excellent
-    if w_after >= w_before or delta_w <= 2.0:
+    if w_after >= w_before or delta_w <= cls_cfg.EXCELLENT_MAX_WIN_LOSS:
         return "Excellent"
-    elif delta_w <= 6.0:
+    elif delta_w <= cls_cfg.GOOD_MAX_WIN_LOSS:
         return "Good"
-    elif delta_w <= 12.0:
+    elif delta_w <= cls_cfg.INACCURACY_MAX_WIN_LOSS:
         return "Inaccuracy"
-    elif delta_w <= 25.0:
+    elif delta_w <= cls_cfg.MISTAKE_MAX_WIN_LOSS:
         return "Mistake"
     else:
         return "Blunder"
@@ -900,23 +1057,8 @@ def _analyze_move_with_lines(
 
     ply_number = 2 * (board_before.fullmove_number - 1) + (1 if white_to_move else 2)
 
-    # Phase 9 - Stage 2C-7B-2: MultiPV-3 analysis for Great Move candidate verification
-    multipv_lines = None
-    if best_before and move_uci == best_before.best_move_uci:
-        if (
-            _is_gate_a1_candidate(board_before, move_uci, best_before, cp_before, mate_before_mover)
-            or _is_gate_a2_candidate(board_before, move_uci, best_before, cp_before, mate_before_mover)
-        ):
-            if len(lines_before) >= 3:
-                multipv_lines = lines_before
-            else:
-                try:
-                    multipv_lines = engine_service.analyze_board(
-                        board_before, depth=depth, multipv=3, game=game
-                    )
-                except Exception as exc:
-                    logger.warning("Selective MultiPV analysis failed: %s", exc)
-                    multipv_lines = None
+    multipv_lines = lines_before if (lines_before and len(lines_before) >= 2) else None
+    opp_best_uci = best_after.best_move_uci if best_after else None
 
     classification = classify_move(
         cp_before=cp_before,
@@ -932,6 +1074,7 @@ def _analyze_move_with_lines(
         board_before=board_before,
         fen_after=fen_after,
         allow_book=allow_book,
+        opp_best_uci=opp_best_uci,
     )
 
     result = {

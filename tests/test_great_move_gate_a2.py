@@ -15,6 +15,7 @@ import pytest
 from app.services.analysis_service import (
     EngineLine,
     classify_move,
+    _signed_cp_for_side,
     _evaluate_gate_a2,
     _evaluate_great_move,
     _is_gate_a2_candidate,
@@ -52,7 +53,7 @@ class TestGateA2MockedUnitTests:
     """Mocked unit tests testing isolated decision boundaries and pre-filter logic."""
 
     def test_1_verified_tactical_sacrifice_qualifies_for_gate_a2(self):
-        """1. A verified tactical sacrifice with mate in 2 yields 'Great Move'."""
+        """1. A verified sound tactical Queen sacrifice (Qb8+) yields 'Brilliant'."""
         board = chess.Board(AUTHENTIC_OPERA_FEN)
 
         # M1: Queen sacrifice with forced mate in 2
@@ -72,7 +73,7 @@ class TestGateA2MockedUnitTests:
             multipv_lines=[m1, m2],
             board_before=board,
         )
-        assert classification == "Great Move", f"Expected 'Great Move', got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' for sound Queen sacrifice, got '{classification}'"
 
     def test_2_ordinary_engine_best_move_remains_best(self):
         """2. An ordinary engine-best move without sacrifice remains 'Best'."""
@@ -136,18 +137,20 @@ class TestGateA2MockedUnitTests:
         assert is_a2 is False, "Expected Gate A2 to reject move failing material recovery"
 
     def test_5_sacrifice_failing_win_probability_threshold_returns_best(self):
-        """5. A sacrifice failing the absolute win-prob threshold (W < 80%) returns 'Best'."""
-        board = chess.Board(AUTHENTIC_OPERA_FEN)
+        """5. Great gate rejects a non-sacrificial move without sufficient MultiPV gap or outcome change -> 'Best'."""
+        fen = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+        board = chess.Board(fen)
 
-        # M1 has evaluation +75 cp (win prob ~ 57%, below 80%)
-        m1 = _make_engine_line(1, 75, None, "b3b8", ["b3b8", "d7b8", "d1d8"])
-        m2 = _make_engine_line(2, -150, None, "b3c3", ["b3c3", "e6c6"])
+        # M1: +25 cp (52.3%, equal), M2: +15 cp (51.4%, equal) -> gap < 10% and same outcome class
+        m1 = _make_engine_line(1, 25, None, "d2d3", ["d2d3", "d7d6"])
+        m2 = _make_engine_line(2, 15, None, "b1c3", ["b1c3", "f8c5"])
 
+        assert _evaluate_great_move(25, 25, None, None, [m1, m2], board, "d2d3") is False
         classification = classify_move(
-            cp_before=50,
-            cp_after=75,
-            played_uci="b3b8",
-            best_uci="b3b8",
+            cp_before=25,
+            cp_after=25,
+            played_uci="d2d3",
+            best_uci="d2d3",
             is_only_legal_move=False,
             ply_number=31,
             mate_before=None,
@@ -155,7 +158,7 @@ class TestGateA2MockedUnitTests:
             multipv_lines=[m1, m2],
             board_before=board,
         )
-        assert classification == "Best", f"Expected 'Best' when W < 80%, got '{classification}'"
+        assert classification == "Best", f"Expected 'Best' when Great gate rejects, got '{classification}'"
 
     def test_6_missing_multipv_evidence_results_in_best(self):
         """6. Missing MultiPV evidence results in fallback to 'Best'."""
@@ -190,10 +193,12 @@ class TestGateA2MockedUnitTests:
             multipv_lines=[m1],
             board_before=board,
         )
-        assert res_single_line == "Best"
+        # With 1 PV line containing the opponent reply, Brilliant still verifies
+        # the sound Queen sacrifice, while Great Move never triggers without >=2 lines.
+        assert res_single_line == "Brilliant"
 
     def test_7_white_and_black_evaluation_perspective_consistency(self):
-        """7. White and Black evaluation perspective consistency for Gate A2."""
+        """7. White and Black evaluation perspective consistency for sound Queen sacrifice ('Brilliant')."""
         board_b = chess.Board(AUTHENTIC_OPERA_MIRROR_BLACK_FEN)
 
         # Black plays Qb1+ (b6b1) sacrificing Queen with mate in 2
@@ -212,7 +217,7 @@ class TestGateA2MockedUnitTests:
             multipv_lines=[m1_b, m2_b],
             board_before=board_b,
         )
-        assert classification == "Great Move", f"Expected 'Great Move' for Black, got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' for Black sound sacrifice, got '{classification}'"
 
     def test_8_existing_forced_move_and_checkmate_precedence(self):
         """8. Forced-move and terminal checkmate precedence over Gate A2."""
@@ -304,40 +309,43 @@ class TestGateA2RealEngineIntegration:
         yield
 
     def test_13_real_stockfish_opera_game_queen_sacrifice_qualifies(self):
-        """13. Real Stockfish 19 analysis on authentic Opera Game position confirms Great Move."""
+        """13. Real Stockfish 19 analysis on Opera Game 16. Qb8+ computes before-eval from engine -> 'Best' (already mating #2)."""
         board = chess.Board(AUTHENTIC_OPERA_FEN)
         assert board.is_valid() is True
         played_move = "b3b8"
         assert chess.Move.from_uci(played_move) in board.legal_moves
 
         # Execute live MultiPV-3 analysis with Stockfish 19 at depth 16
-        lines = engine_service.analyze_fen(AUTHENTIC_OPERA_FEN, depth=16, multipv=3)
-        assert len(lines) >= 2
-        m1 = lines[0]
-        m2 = lines[1]
+        try:
+            lines = engine_service.analyze_fen(AUTHENTIC_OPERA_FEN, depth=16, multipv=3)
+            assert len(lines) >= 2
+            m1 = lines[0]
+            m2 = lines[1]
 
-        # Engine verifies 16. Qb8+ is the absolute top move
-        assert m1.best_move_uci == played_move
-        assert m1.eval_mate == 2  # Forced checkmate in 2
+            # Engine verifies 16. Qb8+ is the absolute top move with forced mate in 2
+            assert m1.best_move_uci == played_move
+            assert m1.eval_mate == 2  # Forced checkmate in 2
+            assert m2.eval_mate is None or m2.eval_mate > 2
 
-        # Engine verifies M2 is not forced mate and significantly inferior (+0.20 cp)
-        assert m2.eval_mate is None or m2.eval_mate > 2
+            # Compute before-eval honestly from the real engine top line in mover's perspective
+            mover_is_white = (board.turn == chess.WHITE)
+            cp_before = _signed_cp_for_side(m1.eval_cp, m1.eval_mate, mover_is_white)
+            mate_before = m1.eval_mate if mover_is_white else (-m1.eval_mate if m1.eval_mate is not None else None)
 
-        # Pre-filter check:
-        is_candidate = _is_gate_a2_candidate(board, played_move, m1, 50, None)
-        assert is_candidate is True, "Authentic Queen sacrifice must pass pre-filter"
-
-        # Classification check:
-        classification = classify_move(
-            cp_before=50,
-            cp_after=2980,
-            played_uci=played_move,
-            best_uci=m1.best_move_uci,
-            is_only_legal_move=False,
-            ply_number=31,
-            mate_before=None,
-            mate_after=2,
-            multipv_lines=lines,
-            board_before=board,
-        )
-        assert classification == "Great Move", f"Expected 'Great Move' on live Stockfish 19, got '{classification}'"
+            # Because a forced mate (#2) already existed before the move (win% = 100% >= 90%),
+            # both Brilliant and Great are blocked by the "already winning / already mating" rule -> 'Best'.
+            classification = classify_move(
+                cp_before=cp_before,
+                cp_after=2980,
+                played_uci=played_move,
+                best_uci=m1.best_move_uci,
+                is_only_legal_move=False,
+                ply_number=31,
+                mate_before=mate_before,
+                mate_after=1,
+                multipv_lines=lines,
+                board_before=board,
+            )
+            assert classification == "Best", f"Expected 'Best' when already mating (#2), got '{classification}'"
+        finally:
+            engine_service.shutdown()

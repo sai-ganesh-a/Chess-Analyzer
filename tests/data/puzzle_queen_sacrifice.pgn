@@ -1,0 +1,11 @@
+[Event "Caro-Kann Nxe6 Sacrifice Puzzle"]
+[Site "Tests"]
+[Date "2026.01.01"]
+[Round "-"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+[FEN "r1bqkb1r/pp1n1pp1/2p1pn1p/6N1/2PP4/3B1N2/PP3PPP/R1BQ1RK1 w kq - 0 8"]
+[SetUp "1"]
+
+8. Nxe6 fxe6 *

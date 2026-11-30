@@ -16,6 +16,7 @@ import pytest
 from app.services.analysis_service import (
     EngineLine,
     classify_move,
+    _signed_cp_for_side,
     _evaluate_great_move,
     _evaluate_gate_a1,
     _evaluate_gate_a2,
@@ -63,7 +64,7 @@ class TestGateA1MockedUnitTests:
     """Mocked unit tests testing isolated decision boundaries and Gate A1 rules."""
 
     def test_1_verified_persistent_positional_sacrifice_qualifies(self):
-        """1. A verified persistent positional sacrifice with Delta-M <= -100 at T2 and T4 yields Great Move."""
+        """1. A verified sound positional sacrifice (Delta-M <= -200 cp) yields 'Brilliant'."""
         board = chess.Board(AUTHENTIC_CARO_KANN_A1_FEN)
 
         # M1: 8. Nxe6 (g5e6) sacrificing Knight: Delta M2 = -200 cp, Delta M4 = -200 cp, +378 cp eval (~80.1% win prob)
@@ -85,7 +86,7 @@ class TestGateA1MockedUnitTests:
             multipv_lines=[m1, m2, m3],
             board_before=board,
         )
-        assert classification == "Great Move", f"Expected 'Great Move', got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' for sound sacrifice, got '{classification}'"
 
     def test_2_ordinary_engine_best_move_remains_best(self):
         """2. An ordinary engine-best move without sacrifice remains 'Best'."""
@@ -130,18 +131,20 @@ class TestGateA1MockedUnitTests:
         assert is_a1_recovered is False, "Recovered material must fail Gate A1 persistent sacrifice requirement"
 
     def test_4_insufficient_win_prob_gap_fails_gate_a1(self):
-        """4. Delta-W < 15.0% fails Gate A1 uniqueness requirement."""
-        board = chess.Board(AUTHENTIC_CARO_KANN_A1_FEN)
+        """4. Small MultiPV gap (< GREAT_GAP) without outcome change is rejected by Great gate -> 'Best'."""
+        fen = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+        board = chess.Board(fen)
 
-        # M1: +200 cp (~68% win prob), M2: +150 cp (~63% win prob) -> Delta W ~ 5% < 15%
-        m1 = _make_engine_line(1, 200, None, "g5e6", ["g5e6", "f7e6", "d3g6", "e8e7", "c1f4", "d8a5"])
-        m2 = _make_engine_line(2, 150, None, "g5e4", ["g5e4", "f6e4", "d3e4"])
+        # Non-sacrificial best move: M1 +200 cp (67.6%, winning), M2 +150 cp (63.5%, winning) -> gap ~4.1% < 10%
+        m1 = _make_engine_line(1, 200, None, "d2d3", ["d2d3", "d7d6"])
+        m2 = _make_engine_line(2, 150, None, "b1c3", ["b1c3", "f8c5"])
 
+        assert _evaluate_great_move(40, 200, None, None, [m1, m2], board, "d2d3") is False
         classification = classify_move(
             cp_before=40,
             cp_after=200,
-            played_uci="g5e6",
-            best_uci="g5e6",
+            played_uci="d2d3",
+            best_uci="d2d3",
             is_only_legal_move=False,
             ply_number=15,
             mate_before=None,
@@ -149,7 +152,7 @@ class TestGateA1MockedUnitTests:
             multipv_lines=[m1, m2],
             board_before=board,
         )
-        assert classification == "Best", f"Expected 'Best' when Delta-W < 15%, got '{classification}'"
+        assert classification == "Best", f"Expected 'Best' when Delta-W < GREAT_GAP, got '{classification}'"
 
     def test_5_insufficient_centipawn_gap_fails_gate_a1(self):
         """5. Delta-CP < 150 cp fails Gate A1 uniqueness requirement."""
@@ -273,7 +276,7 @@ class TestGateA1MockedUnitTests:
         assert classification == "Best", f"Expected 'Best' on missing MultiPV, got '{classification}'"
 
     def test_11_white_black_perspective_parity(self):
-        """11. Black mover persistent positional sacrifice is handled identically."""
+        """11. Black mover sound positional sacrifice is handled identically -> 'Brilliant'."""
         board = chess.Board(AUTHENTIC_CARO_KANN_A1_MIRROR_BLACK_FEN)
         assert board.turn == chess.BLACK
 
@@ -295,10 +298,10 @@ class TestGateA1MockedUnitTests:
             multipv_lines=[m1, m2, m3],
             board_before=board,
         )
-        assert classification == "Great Move", f"Expected 'Great Move' for Black mover, got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' for Black sound sacrifice, got '{classification}'"
 
     def test_12_gate_a2_behavior_remains_unchanged(self):
-        """12. Gate A2 tactical combination continues to qualify as Great Move."""
+        """12. Sound tactical Queen sacrifice (Qb8+) qualifies as 'Brilliant'."""
         board = chess.Board(AUTHENTIC_OPERA_FEN)
 
         m1 = _make_engine_line(1, None, 2, "b3b8", ["b3b8", "d7b8", "d1d8"])
@@ -316,7 +319,7 @@ class TestGateA1MockedUnitTests:
             multipv_lines=[m1, m2],
             board_before=board,
         )
-        assert classification == "Great Move", f"Gate A2 regression: expected 'Great Move', got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' for sound Queen sacrifice, got '{classification}'"
 
     def test_13_existing_inferior_move_classifications_remain_unchanged(self):
         """13. Inferior moves retain their existing non-best classifications."""
@@ -359,7 +362,7 @@ class TestGateA1RealEngineIntegration:
         yield
 
     def test_15_real_stockfish_caro_kann_piece_sacrifice_qualifies(self):
-        """15. Real Stockfish 19 analysis on authentic Caro-Kann position confirms Gate A1 Great Move."""
+        """15. Real Stockfish 19 analysis on Caro-Kann 8. Nxe6 computes cp_before from engine -> 'Brilliant'."""
         board = chess.Board(AUTHENTIC_CARO_KANN_A1_FEN)
         assert board.is_valid() is True
         played_move = "g5e6"
@@ -383,28 +386,31 @@ class TestGateA1RealEngineIntegration:
             engine.quit()
         assert len(lines) >= 2
         m1 = lines[0]
-        m2 = lines[1]
-        m3 = lines[2] if len(lines) >= 3 else None
 
         # Engine confirms 8. Nxe6 is the top choice
         assert m1.best_move_uci == played_move
         assert m1.eval_cp is not None and m1.eval_cp >= 200
 
+        # Compute before-eval honestly from the real engine top line in mover's perspective
+        mover_is_white = (board.turn == chess.WHITE)
+        cp_before = _signed_cp_for_side(m1.eval_cp, m1.eval_mate, mover_is_white)
+        mate_before = m1.eval_mate if mover_is_white else (-m1.eval_mate if m1.eval_mate is not None else None)
+
         # Pre-filter check
-        is_candidate = _is_gate_a1_candidate(board, played_move, m1, 40, None)
+        is_candidate = _is_gate_a1_candidate(board, played_move, m1, cp_before, mate_before)
         assert is_candidate is True, "Authentic Caro-Kann sacrifice must pass Gate A1 pre-filter"
 
-        # Classification check
+        # Classification check (win% before < 90%, sound sacrifice -> Brilliant)
         classification = classify_move(
-            cp_before=40,
-            cp_after=m1.eval_cp,
+            cp_before=cp_before,
+            cp_after=cp_before,
             played_uci=played_move,
             best_uci=m1.best_move_uci,
             is_only_legal_move=False,
             ply_number=15,
-            mate_before=None,
-            mate_after=None,
+            mate_before=mate_before,
+            mate_after=mate_before,
             multipv_lines=lines,
             board_before=board,
         )
-        assert classification == "Great Move", f"Expected 'Great Move' on live Stockfish 19, got '{classification}'"
+        assert classification == "Brilliant", f"Expected 'Brilliant' on live Stockfish 19, got '{classification}'"
