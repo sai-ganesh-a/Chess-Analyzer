@@ -127,11 +127,15 @@ def test_same_move_in_already_winning_position_is_only_best():
 
 
 def test_classification_config_constants_exposed():
-    assert cls_cfg.EXCELLENT_MAX_WIN_LOSS == 2.0
+    assert cls_cfg.EXCELLENT_MAX_WIN_LOSS == 3.0
     assert cls_cfg.GOOD_MAX_WIN_LOSS == 6.0
-    assert cls_cfg.INACCURACY_MAX_WIN_LOSS == 12.0
+    assert cls_cfg.INACCURACY_MAX_WIN_LOSS == 10.0
     assert cls_cfg.MISTAKE_MAX_WIN_LOSS == 25.0
+    assert cls_cfg.MISS_MIN_WIN_BEFORE == 30.0
+    assert cls_cfg.MISS_MIN_LOSS == 8.0
+    assert cls_cfg.BOOK_MAX_WIN_LOSS == 20.0
     assert cls_cfg.GREAT_GAP == 10.0
+    assert cls_cfg.GREAT_MIN_WIN_BEFORE == 50.0
     assert cls_cfg.GREAT_MAX_WIN_BEFORE == 90.0
     assert cls_cfg.BRILLIANT_MAX_LOSS == 2.0
     assert cls_cfg.BRILLIANT_MAX_WIN_BEFORE == 90.0

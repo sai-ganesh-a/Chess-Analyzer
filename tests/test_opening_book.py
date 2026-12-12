@@ -66,10 +66,11 @@ def test_random_early_weak_move_is_not_book():
 
 
 def test_fools_mate_1_f3_classified_by_evaluation_not_book():
-    """1. f3 loses too much eval (~100 cp / >6% win%) so it is classified by evaluation."""
+    """1. f3 is in opening_book.json (Barnes Opening A00); with BOOK_MAX_WIN_LOSS=20.0,
+    normal ~10% loss is Book Move, while a >20% loss in book is classified by evaluation."""
     board = chess.Board()
     board.push_uci("f2f3")
-    cls = classify_move(
+    cls_normal = classify_move(
         cp_before=34,
         cp_after=-73,
         played_uci="f2f3",
@@ -78,7 +79,20 @@ def test_fools_mate_1_f3_classified_by_evaluation_not_book():
         ply_number=1,
         fen_after=board.fen(),
     )
-    assert cls == "Inaccuracy"
+    assert cls_normal == "Book Move"
+
+    # A severe >20% win% drop is still not masked by Book Move
+    cls_blunder = classify_move(
+        cp_before=34,
+        cp_after=-260,
+        played_uci="f2f3",
+        best_uci="e2e4",
+        is_only_legal_move=False,
+        ply_number=1,
+        fen_after=board.fen(),
+    )
+    assert cls_blunder != "Book Move"
+    assert cls_blunder == "Blunder"
 
 
 def test_moves_after_leaving_book_are_never_book_again(app):

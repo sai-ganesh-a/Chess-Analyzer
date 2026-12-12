@@ -1,0 +1,139 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.27"]
+[Round "-"]
+[White "Huahini"]
+[Black "jack_sparrow1915"]
+[Result "1-0"]
+[WhiteElo "494"]
+[BlackElo "501"]
+[TimeControl "180+2"]
+[EndTime "12:45:45 GMT+0000"]
+[Termination "Huahini won on time"]
+
+1. g4 d5 2. Bg2 Nf6 3. h3 e5 4. d3 Nc6 5. a3 d4 6. Nf3 h5 7. g5 Nd5 8. g6 fxg6
+9. Bg5 Be7 10. Qd2 O-O 11. Bh4 Bxh4 12. Nxh4 Qxh4 13. Bxd5+ Kh8 14. Be4 Qxf2+
+15. Kd1 Bxh3 16. Nc3 Bg2 17. Re1 Bxe4 18. Nxe4 Qg2 19. c3 h4 20. Nc5 h3 21. Kc2
+e4 22. Nxe4 Ne5 23. Rg1 Qh2 24. Qg5 Qxe2+ 25. Nd2 Qxd3+ 26. Kb3 Qb5+ 27. Kc2
+Qa4+ 28. Kc1 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.28"]
+[Round "-"]
+[White "xartht"]
+[Black "jack_sparrow1915"]
+[Result "0-1"]
+[WhiteElo "468"]
+[BlackElo "501"]
+[TimeControl "180+2"]
+[EndTime "11:02:30 GMT+0000"]
+[Termination "jack_sparrow1915 won by checkmate"]
+
+1. e3 d5 2. c3 e5 3. g3 Nf6 4. Bh3 Nc6 5. Bxc8 Qxc8 6. Qa4 e4 7. c4 Bd6 8. cxd5
+Nxd5 9. Nc3 Nf6 10. h3 O-O 11. g4 a6 12. g5 b5 13. Qc2 Nh5 14. Qd1 b4 15. Nxe4
+Qf5 16. Nxd6 cxd6 17. Qxh5 g6 18. Qf3 Qxg5 19. Qxc6 Rac8 20. Qxa6 Qd5 21. Rh2
+Rc2 22. f4 Ra8 23. Qf1 b3 24. axb3 Rxa1 25. Ne2 Raxc1+ 26. Nxc1 Rxc1+ 27. Kf2
+Rxf1+ 28. Kxf1 Qf3+ 29. Ke1 Qg3+ 30. Rf2 Qg1+ 31. Ke2 d5 32. b4 Qb1 33. b5 Qxb2
+34. b6 Qb5+ 35. d3 Qxb6 36. h4 Qb2+ 37. Kf3 Qb5 38. d4 Qc4 39. Rb2 Kg7 40. h5
+Qd3 41. hxg6 Qd1+ 42. Kg3 hxg6 43. Rb5 Qe1+ 44. Kg4 Qe2+ 45. Kg5 Qg2+ 46. Kh4
+Qh2+ 47. Kg4 Qg2+ 48. Kh4 f5 49. e4 Qh2+ 50. Kg5 dxe4 51. d5 Qg2+ 52. Kh4 e3 53.
+d6 e2 54. Rb2 Qh2+ 55. Kg5 Qg3# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.28"]
+[Round "-"]
+[White "jack_sparrow1915"]
+[Black "bonzifonzi"]
+[Result "0-1"]
+[WhiteElo "493"]
+[BlackElo "520"]
+[TimeControl "180+2"]
+[EndTime "11:13:56 GMT+0000"]
+[Termination "bonzifonzi won by checkmate"]
+
+1. e4 e5 2. d4 f6 3. Nf3 Nc6 4. Bb5 d6 5. Bxc6+ bxc6 6. d5 cxd5 7. exd5 Bb7 8.
+Nc3 c6 9. O-O Ne7 10. dxc6 Nxc6 11. Nd5 Nb4 12. Nxb4 d5 13. Re1 Bxb4 14. c3 Ba5
+15. Nd4 O-O 16. Ne6 Qb6 17. Nxf8 Kxf8 18. Rb1 Qc5 19. Be3 d4 20. cxd4 exd4 21.
+Rc1 Qd5 22. Rf1 dxe3 23. Qxd5 Bxd5 24. fxe3 Bxa2 25. Ra1 Bc4 26. Rfc1 Bb6 27.
+Rxc4 Bxe3+ 28. Kf1 Rd8 29. Rxa7 Bxa7 30. Rh4 h6 31. Ra4 Bd4 32. b4 Be5 33. b5
+Bxh2 34. b6 Rd1+ 35. Kf2 Rd2+ 36. Kf1 Rb2 37. Ra6 Ke7 38. Ra7+ Kd6 39. b7 Kc6
+40. Ra6+ Kc7 41. Ra7 Kb8 42. Ra8+ Kxb7 43. Rh8 f5 44. Rg8 g5 45. Rg7+ Kc6 46.
+Rg6+ Kd5 47. Rxh6 Bf4 48. Ra6 Rb1+ 49. Kf2 Ke4 50. Ra4+ Ke5 51. Kf3 Rb3+ 52. Kf2
+Be3+ 53. Kg3 f4+ 54. Kg4 Rb2 55. Ra5+ Kd4 56. Ra4+ Kd3 57. Ra3+ Ke2 58. Ra5 Rb4
+59. Rxg5 Kf2 60. Kf5 Rb5+ 61. Kg4 Rxg5+ 62. Kxg5 Kxg2 63. Kg4 f3 64. Kh5 f2 65.
+Kg6 f1=Q 66. Kh5 Qf5+ 67. Kh4 Bg5+ 68. Kh5 Bf4+ 69. Kh4 Qg5# 0-1
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.30"]
+[Round "-"]
+[White "abhiisoffside"]
+[Black "jack_sparrow1915"]
+[Result "1-0"]
+[WhiteElo "541"]
+[BlackElo "477"]
+[TimeControl "180+2"]
+[EndTime "4:59:56 GMT+0000"]
+[Termination "abhiisoffside won by checkmate"]
+
+1. e4 d5 2. exd5 c6 3. dxc6 Qc7 4. cxb7 Bxb7 5. d4 Nc6 6. Nf3 O-O-O 7. Bd3 Nf6
+8. Nc3 Nxd4 9. Nxd4 Rxd4 10. Bf5+ Nd7 11. Qxd4 Bxg2 12. Bf4 Qa5 13. Qxd7# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.12.02"]
+[Round "?"]
+[White "scesalhose"]
+[Black "AJAY100K"]
+[Result "1-0"]
+[TimeControl "600"]
+[WhiteElo "1641"]
+[BlackElo "1672"]
+[Termination "scesalhose won by checkmate"]
+[ECO "B12"]
+[EndTime "9:13:39 GMT+0000"]
+[Link "https://www.chess.com/game/live/188518273984?username=scesalhose&move=2"]
+
+1. d4 c6 2. e4 d5 3. Nc3 Nd7 4. Nf3 dxe4 5. Nxe4 Ngf6 6. Bd3 Nxe4 7. Bxe4 Nf6 8.
+Qd3 Bg4 9. Ne5 Bh5 10. Nxc6 bxc6 11. Bxc6+ Nd7 12. Bxa8 Qxa8 13. f3 Bg6 14. Qb3
+e6 15. Bf4 Qc8 16. O-O-O Bb4 17. c3 Ba5 18. d5 Nc5 19. Qb5+ Kf8 20. Bd6+ Kg8 21.
+Qxc5 Qxc5 22. Bxc5 exd5 23. Rxd5 h6 24. Bxa7 Kh7 25. Bd4 Re8 26. Rxa5 Re2 27. f4
+Rc2+ 28. Kd1 Rxb2 29. h3 Bc2+ 30. Kc1 Rb1+ 31. Kxc2 Rxh1 32. Ra7 Kg6 33. f5+
+Kxf5 34. Rxf7+ Ke4 35. Rxg7 Rh2 36. a4 Kd5 37. a5 Kc4 38. a6 Kd5 39. a7 Rh1 40.
+a8=Q+ Ke6 41. Qc8+ Kd6 42. Qc5+ Ke6 43. Qe5# 1-0
+
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.10.12"]
+[Round "-"]
+[White "SHTCA"]
+[Black "s4sks30"]
+[Result "1-0"]
+[CurrentPosition "8/7k/1Rpp4/6K1/1p2P1P1/3P4/1PP5/8 b - - 0 29"]
+[Timezone "UTC"]
+[ECO "C41"]
+[ECOUrl "https://www.chess.com/openings/Philidor-Defense-3.Bc4"]
+[UTCDate "2026.10.12"]
+[UTCTime "12:49:17"]
+[WhiteElo "748"]
+[BlackElo "692"]
+[TimeControl "180+2"]
+[Termination "SHTCA won by resignation"]
+[StartTime "12:49:17"]
+[EndDate "2026.10.12"]
+[EndTime "12:54:28"]
+[Link "https://www.chess.com/analysis/game/live/185208882296/review?move=0"]
+[WhiteUrl "https://images.chesscomfiles.com/uploads/v1/user/211518433.e941532f.50x50o.bcfce64a97da.jpg"]
+[WhiteCountry "69"]
+[WhiteTitle ""]
+[BlackUrl "https://images.chesscomfiles.com/uploads/v1/user/51762324.3c1697ad.50x50o.e08182ff6989.jpg"]
+[BlackCountry "69"]
+[BlackTitle ""]
+
+1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. h3 Bxf3 5. Qxf3 Qf6 6. Qxf6 Nxf6 7. Nc3 c6 8.
+d3 h6 9. f4 exf4 10. Bxf4 b5 11. Bb3 a5 12. a3 Be7 13. Rf1 O-O 14. g4 Nfd7 15.
+Kd2 Nc5 16. Ba2 b4 17. axb4 axb4 18. Bxf7+ Rxf7 19. Rxa8 Ne6 20. Rxb8+ Kh7 21.
+Ne2 Bg5 22. Ke3 Bxf4+ 23. Nxf4 Ng5 24. h4 Ne6 25. Rb6 Nxf4 26. Rxf4 Rxf4 27.
+Kxf4 g5+ 28. hxg5 hxg5+ 29. Kxg5 1-0

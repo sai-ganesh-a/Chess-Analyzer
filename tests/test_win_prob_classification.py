@@ -11,9 +11,9 @@ class TestWinProbClassification:
     """Test suite for calibrated win-probability-based move classification."""
 
     def test_scenario_plus_10_to_plus_8_is_good(self):
-        # +10.00 -> +8.00 (dW = 2.54%) -> Good (not Mistake)
+        # +10.00 -> +8.00 (dW = 2.54% <= EXCELLENT_MAX_WIN_LOSS 3.0%) -> Excellent (not Mistake)
         res = classify_move(1000, 800, "a2a3", "e2e4", False, 15)
-        assert res == "Good"
+        assert res == "Excellent"
 
     def test_scenario_plus_8_to_plus_5_is_inaccuracy(self):
         # +8.00 -> +5.00 (dW = 8.70%) -> Inaccuracy (not Blunder)
@@ -85,11 +85,11 @@ class TestWinProbClassification:
         assert res_def == "Excellent"
 
     def test_white_and_black_symmetry(self):
-        # White move: +10.00 -> +8.00 (mover perspective cp_before=1000, cp_after=800)
+        # White move: +10.00 -> +8.00 (dW = 2.54% <= 3.0% -> Excellent)
         res_w = classify_move(1000, 800, "a2a3", "e2e4", False, 15)
         # Black move: Black was +10.00, now +8.00 from Black's perspective
         res_b = classify_move(1000, 800, "a7a6", "e7e5", False, 16)
-        assert res_w == res_b == "Good"
+        assert res_w == res_b == "Excellent"
 
         # White move: +0.50 -> -0.50
         res_w_swing = classify_move(50, -50, "a2a3", "e2e4", False, 15)

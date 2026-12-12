@@ -329,7 +329,9 @@ def _is_trivial_recapture(board_before: chess.Board | None, played_uci: str) -> 
     target = board_before.piece_at(played_move.to_square)
     if attacker is None or target is None:
         return False
-    return PIECE_VALUES_CP.get(attacker.piece_type, 0) <= PIECE_VALUES_CP.get(target.piece_type, 0)
+    attacker_val = PIECE_VALUES_CP.get(attacker.piece_type, 0)
+    target_val = PIECE_VALUES_CP.get(target.piece_type, 0)
+    return target_val >= PIECE_VALUES_CP[chess.KNIGHT] or attacker_val <= target_val
 
 
 def _has_hanging_or_underdefended_sacrifice(
@@ -477,7 +479,7 @@ def _evaluate_great_move(
         return False
 
     w_before = win_percent(cp_before, mate_before)
-    if w_before >= cls_cfg.GREAT_MAX_WIN_BEFORE:
+    if w_before < cls_cfg.GREAT_MIN_WIN_BEFORE or w_before >= cls_cfg.GREAT_MAX_WIN_BEFORE:
         return False
 
     if _is_trivial_recapture(board_before, played_uci):

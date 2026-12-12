@@ -15,10 +15,11 @@ from app.utils.chess_utils import is_white_move_from_move, ply_and_move_number_f
 
 
 def test_standard_start_color_eval_and_accuracy(app):
-    """Standard start: ply 1 is White, ply 2 is Black."""
+    """Standard start: ply 1 is White, ply 2 is Black; non-book moves are counted for both sides."""
     with app.app_context():
         try:
-            parsed = parse_pgn("1. f3 e5 2. g4 Qh4# 0-1")
+            # 1. e4 e5 are Book Move (excluded); 2. h3 d5 3. exd5 Qxd5 are all non-book
+            parsed = parse_pgn("1. e4 e5 2. h3 d5 3. exd5 Qxd5 *")
             assert parsed["moves"][0]["ply_number"] == 1
             assert parsed["moves"][0]["side"] == "white"
             assert parsed["moves"][1]["ply_number"] == 2
@@ -41,7 +42,7 @@ def test_standard_start_color_eval_and_accuracy(app):
                 for r in res
             ])
             assert acc["white"]["moves_analyzed"] == 2
-            assert acc["black"]["moves_analyzed"] == 1  # e5 is Book Move (excluded), Qh4# is Best
+            assert acc["black"]["moves_analyzed"] == 2
         finally:
             engine_service.shutdown()
 
