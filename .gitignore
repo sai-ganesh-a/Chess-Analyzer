@@ -16,3 +16,11 @@ node_modules/
 .vscode/
 
 tests/compare/reviewed_*.csv
+
+# Local DB backups & Flask instance folder
+*.bak
+instance/
+
+# Scratch calibration CSVs (keep review_rows_6_games_all_filled.csv)
+tests/compare/review_rows_6_games.csv
+tests/compare/review_rows_6_games_filled*.csv
