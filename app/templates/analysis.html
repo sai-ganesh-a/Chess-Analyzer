@@ -4,7 +4,17 @@
 {% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/chessground.css') }}">
 <style>
-    #evalChart { height: 220px; }
+    .eval-chart-container {
+        position: relative;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: 220px;
+    }
+    .eval-chart-container canvas {
+        display: block;
+        max-width: 100%;
+    }
 </style>
 {% endblock %}
 
@@ -121,7 +131,7 @@
                 <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom border-secondary">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         <span id="blunderPanelBadge" class="badge bg-danger fs-6">Blunder ??</span>
-                        <h5 class="fw-bold mb-0 text-light" id="blunderPanelTitle">Why Was This a Blunder?</h5>
+                        <h5 class="fw-bold mb-0 text-body" id="blunderPanelTitle">Why Was This a Blunder?</h5>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" id="btnCloseBlunderPanel" title="Close and return to standard move list" aria-label="Close panel">
                         <i data-lucide="x" class="me-1"></i>Close
@@ -132,7 +142,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                     <div>
                         <span class="text-muted small text-uppercase fw-semibold">Turn Analysis</span>
-                        <div class="fs-5 fw-bold text-light" id="blunderPanelMoveLabel">Move —</div>
+                        <div class="fs-5 fw-bold text-body" id="blunderPanelMoveLabel">Move —</div>
                     </div>
                     <div class="text-end">
                         <span class="badge bg-secondary-subtle text-body small" id="blunderPanelCoachStatus">Stockfish Grounded</span>
@@ -146,7 +156,7 @@
                         <div class="p-3 rounded border border-danger-subtle bg-danger-subtle bg-opacity-10 h-100">
                             <div class="text-danger small fw-semibold text-uppercase mb-1 d-flex justify-content-between">
                                 <span class="d-inline-flex align-items-center"><i data-lucide="x" class="me-1"></i>Played Move</span>
-                                <span class="badge bg-danger text-light" id="blunderPanelCplLoss">— cp lost</span>
+                                <span class="badge bg-danger text-body" id="blunderPanelCplLoss">— cp lost</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="fs-4 fw-bold text-danger" id="blunderPanelPlayedMove">—</span>
@@ -171,7 +181,7 @@
                 </div>
 
                 <!-- Six-Ply Alternative Variation Explorer -->
-                <div class="card p-3 mb-3 bg-dark-subtle border-secondary">
+                <div class="card p-3 mb-3 bg-body-tertiary border-secondary">
                     <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                         <div class="d-flex align-items-center gap-2">
                             <i data-lucide="git-branch" class="text-primary"></i>
@@ -180,7 +190,7 @@
                         <span id="variationPlyBadge" class="badge bg-primary">Ply 0 / 6</span>
                     </div>
 
-                    <div id="variationNotationBar" class="p-2 mb-2 rounded bg-body text-center font-monospace fw-bold text-light border">
+                    <div id="variationNotationBar" class="p-2 mb-2 rounded bg-body text-center font-monospace fw-bold text-body border">
                         Click "Best Move" or "Next" to explore the engine's recommended continuation.
                     </div>
 
@@ -219,7 +229,7 @@
                 <!-- AI Coaching Explanation (4 points) -->
                 <div class="card p-3 border-secondary">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0 text-light d-flex align-items-center"><i data-lucide="bot" class="text-primary me-2"></i>AI Coach Explanation</h6>
+                        <h6 class="mb-0 text-body d-flex align-items-center"><i data-lucide="bot" class="text-primary me-2"></i>AI Coach Explanation</h6>
                         <button id="btnRefreshBlunderExplanation" class="btn btn-sm btn-outline-primary py-0 px-2" title="Regenerate explanation" aria-label="Regenerate explanation">
                             <i data-lucide="rotate-cw" class="lucide-sm"></i>
                         </button>
@@ -257,9 +267,9 @@
                     </div>
                     <div id="reviewProgressLabel" class="small text-muted mt-1"></div>
                 </div>
-                <div id="aiCoachProgressWrapper" class="mb-2 p-2 rounded bg-dark border border-secondary d-none">
+                <div id="aiCoachProgressWrapper" class="mb-2 p-2 rounded bg-body-tertiary border border-secondary-subtle d-none">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="small text-light fw-semibold d-inline-flex align-items-center">
+                        <span class="small text-body fw-semibold d-inline-flex align-items-center">
                             <i data-lucide="bot" class="text-primary me-1"></i><span id="aiCoachProgressLabel">AI Coach generating move commentary...</span>
                         </span>
                         <span id="aiCoachProgressCount" class="badge bg-secondary small">0 / 0</span>
@@ -289,31 +299,14 @@
         </div>
     </div>
 
-    <!-- Import from Chess.com: full width, below the board + move list -->
-    <div class="row g-4 mt-1">
-        <div class="col-12">
-            <div class="card panel-card p-3">
-                <h6 class="mb-2 d-flex align-items-center"><i data-lucide="crown" class="me-1"></i>Import from Chess.com</h6>
-                <p class="text-muted small mb-2">Enter a Chess.com username to pull their most recent public games and run a full Stockfish game review.</p>
-                <div class="input-group input-group-sm mb-2 chesscom-input-group">
-                    <span class="input-group-text">chess.com/member/</span>
-                    <input type="text" id="chesscomUsernameInput" class="form-control" placeholder="username">
-                    <button id="btnFetchChesscomGames" class="btn btn-primary d-inline-flex align-items-center">
-                        <i data-lucide="search" class="me-1"></i>Fetch Games
-                    </button>
-                </div>
-                <div id="chesscomStatus" class="small mb-2"></div>
-                <div id="chesscomGamesList" class="chesscom-games-grid"></div>
-            </div>
-        </div>
-    </div>
-
     <!-- Everything else: evaluation graph, AI summary, position info, import/export -->
     <div class="row g-4 mt-1">
-        <div class="col-xl-6">
-            <div class="card panel-card p-3 mb-3">
+        <div class="col-xl-6" style="min-width: 0;">
+            <div class="card panel-card p-3 mb-3" style="min-width: 0;">
                 <h6 class="mb-2 d-flex align-items-center"><i data-lucide="line-chart" class="me-1"></i>Evaluation Graph</h6>
-                <canvas id="evalChart"></canvas>
+                <div class="eval-chart-container">
+                    <canvas id="evalChart"></canvas>
+                </div>
             </div>
 
             {% if current_user.is_authenticated %}
@@ -418,5 +411,4 @@
 <script src="{{ url_for('static', filename='js/board.js') }}"></script>
 <script src="{{ url_for('static', filename='js/classification_meta.js') }}"></script>
 <script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
-<script src="{{ url_for('static', filename='js/chesscom.js') }}"></script>
 {% endblock %}

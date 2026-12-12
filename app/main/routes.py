@@ -49,6 +49,19 @@ def dashboard():
     )
 
 
+@main_bp.route("/games")
+@login_required
+def games():
+    """Dedicated Games management page for Chess.com imports and saved games."""
+    settings = current_user.settings
+    if settings is None:
+        settings = Setting(user_id=current_user.id)
+        db.session.add(settings)
+        db.session.commit()
+
+    return render_template("games.html", settings=settings)
+
+
 @main_bp.route("/analysis")
 @main_bp.route("/analysis/<int:game_id>")
 def analysis(game_id: int | None = None):

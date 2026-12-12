@@ -238,7 +238,7 @@
         const thWhite = document.getElementById("thWhitePlayer");
         const thBlack = document.getElementById("thBlackPlayer");
         if (thWhite) {
-            thWhite.innerHTML = `<i data-lucide="circle" class="text-light me-1" style="width:0.75rem; height:0.75rem;"></i>${escapeHtml(reportData.game_info.white || "White")}`;
+            thWhite.innerHTML = `<i data-lucide="circle" class="text-body me-1" style="width:0.75rem; height:0.75rem;"></i>${escapeHtml(reportData.game_info.white || "White")}`;
         }
         if (thBlack) {
             thBlack.innerHTML = `<i data-lucide="circle-dot" class="text-secondary me-1" style="width:0.75rem; height:0.75rem;"></i>${escapeHtml(reportData.game_info.black || "Black")}`;
@@ -277,14 +277,12 @@
             if (!meta) return;
             const badge = row.querySelector(".classification-icon-badge");
             if (badge) {
-                badge.textContent = meta.symbol;
+                badge.innerHTML = meta.svg ? meta.svg : escapeHtml(meta.symbol);
                 badge.style.backgroundColor = meta.color;
                 badge.style.color = meta.textColor || "#ffffff";
             }
             const tds = row.querySelectorAll("td.text-end");
-            if (["Inaccuracy", "Mistake", "Miss", "Blunder"].includes(key)) {
-                tds.forEach((td) => { td.style.color = meta.color; });
-            }
+            tds.forEach((td) => { td.style.color = meta.color; });
         });
 
         setRow("countWhiteBrilliant", "countBlackBrilliant", "Brilliant");
@@ -345,7 +343,7 @@
                 const accText = m.accuracy !== null && m.accuracy !== undefined ? `<strong>${m.accuracy}%</strong>` : '<span class="text-muted">—</span>';
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
-                    <td><strong class="text-capitalize text-light">${phaseKey}</strong></td>
+                    <td><strong class="text-capitalize text-body">${phaseKey}</strong></td>
                     <td><span class="badge bg-secondary-subtle text-body">${m.moves_analyzed}</span></td>
                     <td>${accText}</td>
                     <td><span class="text-success">${m.best_moves}</span></td>
@@ -368,8 +366,19 @@
             (phaseMetrics.endgame && phaseMetrics.endgame.accuracy) || 0,
         ];
 
+        const ct = window.getChessLabChartTheme ? window.getChessLabChartTheme() : {
+            grid: "rgba(255, 255, 255, 0.06)", tick: "#94a3b8",
+        };
         if (phaseChart) {
             phaseChart.data.datasets[0].data = accuracies;
+            if (phaseChart.options.scales?.y) {
+                phaseChart.options.scales.y.title.color = ct.tick;
+                phaseChart.options.scales.y.grid.color = ct.grid;
+                phaseChart.options.scales.y.ticks.color = ct.tick;
+            }
+            if (phaseChart.options.scales?.x?.ticks) {
+                phaseChart.options.scales.x.ticks.color = ct.tick;
+            }
             phaseChart.update();
         } else {
             phaseChart = new Chart(canvas, {
@@ -390,13 +399,13 @@
                         y: {
                             min: 0,
                             max: 100,
-                            title: { display: true, text: "Accuracy (%)", color: "#94a3b8" },
-                            grid: { color: "rgba(255, 255, 255, 0.05)" },
-                            ticks: { color: "#94a3b8" },
+                            title: { display: true, text: "Accuracy (%)", color: ct.tick },
+                            grid: { color: ct.grid },
+                            ticks: { color: ct.tick },
                         },
                         x: {
                             grid: { display: false },
-                            ticks: { color: "#94a3b8" },
+                            ticks: { color: ct.tick },
                         },
                     },
                     plugins: {
@@ -438,13 +447,19 @@
                 alternativeText = `<span class="ms-3 text-muted small">Best was <strong class="text-success">${escapeHtml(item.best_move_san)}</strong></span>`;
             }
 
+            const meta = window.getClassificationMeta ? window.getClassificationMeta(item.classification) : null;
+            const iconHtml = window.renderClassificationCircleHtml
+                ? window.renderClassificationCircleHtml(item.classification, "classification-circle-sm me-1")
+                : "";
+            const labelText = meta ? meta.label : item.classification;
+
             el.innerHTML = `
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <div>
-                        <span class="badge bg-secondary me-2">Move ${item.move_number}</span>
-                        <strong class="text-light">${item.player}:</strong>
+                    <div class="d-flex align-items-center flex-wrap gap-1">
+                        <span class="badge bg-secondary me-1">Move ${item.move_number}</span>
+                        <strong class="text-body">${item.player}:</strong>
                         <span class="fw-bold ms-1" style="font-size: 1.05rem;">${escapeHtml(item.move_san)}</span>
-                        <span class="badge ms-2" style="background-color: ${classColor};">${escapeHtml(item.classification)}</span>
+                        <span class="ms-2 d-inline-flex align-items-center fw-semibold small" style="color: ${classColor};">${iconHtml}${escapeHtml(labelText)}</span>
                         ${diffText}
                         ${alternativeText}
                     </div>
@@ -502,12 +517,21 @@
             }
         });
 
+        const ct = window.getChessLabChartTheme ? window.getChessLabChartTheme() : {
+            grid: "rgba(255, 255, 255, 0.06)", tick: "#94a3b8",
+        };
         if (evalChart) {
             evalChart.data.labels = labels;
             evalChart.data.datasets[0].data = data;
             evalChart.data.datasets[0].pointBackgroundColor = pointColors;
             evalChart.data.datasets[0].pointRadius = pointRadii;
             evalChart.options.scales.y.title.text = evalPov === "white" ? "Evaluation (White +)" : "Evaluation (Black +)";
+            evalChart.options.scales.y.title.color = ct.tick;
+            evalChart.options.scales.y.ticks.color = ct.tick;
+            evalChart.options.scales.y.grid.color = ct.grid;
+            evalChart.options.scales.x.title.color = ct.tick;
+            evalChart.options.scales.x.ticks.color = ct.tick;
+            evalChart.options.scales.x.grid.color = ct.grid;
             evalChart.update();
         } else {
             evalChart = new Chart(canvas, {
@@ -528,18 +552,6 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            grid: { color: "rgba(255, 255, 255, 0.05)" },
-                            ticks: { color: "#94a3b8" },
-                            title: { display: true, text: evalPov === "white" ? "Evaluation (White +)" : "Evaluation (Black +)", color: "#94a3b8" },
-                        },
-                        x: {
-                            grid: { color: "rgba(255, 255, 255, 0.05)" },
-                            ticks: { color: "#94a3b8" },
-                            title: { display: true, text: "Ply Number", color: "#94a3b8" },
-                        },
-                    },
                     onClick: (e, elements) => {
                         if (elements && elements.length > 0) {
                             const idx = elements[0].index;
@@ -553,11 +565,15 @@
                         y: {
                             suggestedMin: -5,
                             suggestedMax: 5,
-                            title: { display: true, text: evalPov === "white" ? "Evaluation (White +)" : "Evaluation (Black +)" },
+                            grid: { color: ct.grid },
+                            ticks: { color: ct.tick },
+                            title: { display: true, text: evalPov === "white" ? "Evaluation (White +)" : "Evaluation (Black +)", color: ct.tick },
                         },
                         x: {
-                            title: { display: true, text: "Ply Number" }
-                        }
+                            grid: { color: ct.grid },
+                            ticks: { color: ct.tick },
+                            title: { display: true, text: "Ply Number", color: ct.tick },
+                        },
                     },
                     plugins: {
                         legend: { display: false },
@@ -629,14 +645,20 @@
                 evalText = m.eval_cp > 0 ? `+${val}` : val;
             }
 
+            const meta = window.getClassificationMeta ? window.getClassificationMeta(m.classification) : null;
+            const classCircle = m.classification && window.renderClassificationCircleHtml
+                ? window.renderClassificationCircleHtml(m.classification, "classification-circle-sm me-2")
+                : "";
+            const classLabel = meta ? meta.label : (m.classification || "Unclassified");
+
             const tr = document.createElement("tr");
             tr.innerHTML = `
                 <td><span class="badge bg-secondary-subtle text-body">${m.ply_number}</span></td>
                 <td><small class="text-muted">${playerLabel}</small></td>
                 <td><strong>${moveNum}.${isWhite ? '' : '..'} ${escapeHtml(m.move_san || m.move_uci)}</strong></td>
                 <td>
-                    <span class="badge" style="background-color: ${classColor};">
-                        ${abbrev} ${escapeHtml(m.classification || "Unclassified")}
+                    <span class="d-inline-flex align-items-center fw-semibold small" style="color: ${m.classification ? classColor : 'inherit'};">
+                        ${classCircle}${escapeHtml(classLabel)}
                     </span>
                 </td>
                 <td class="font-monospace small">${evalText}</td>
@@ -709,6 +731,23 @@
         div.textContent = String(str);
         return div.innerHTML;
     }
+
+    window.addEventListener("chesslab:themechange", () => {
+        const ct = window.getChessLabChartTheme ? window.getChessLabChartTheme() : {
+            grid: "rgba(255, 255, 255, 0.06)", tick: "#94a3b8",
+        };
+        [phaseChart, evalChart].forEach((ch) => {
+            if (!ch || !ch.options.scales) return;
+            ["x", "y"].forEach((axis) => {
+                const s = ch.options.scales[axis];
+                if (!s) return;
+                if (s.title) s.title.color = ct.tick;
+                if (s.ticks) s.ticks.color = ct.tick;
+                if (s.grid && s.grid.display !== false) s.grid.color = ct.grid;
+            });
+            ch.update("none");
+        });
+    });
 
     document.addEventListener("DOMContentLoaded", init);
 })();

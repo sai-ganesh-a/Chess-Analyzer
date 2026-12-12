@@ -420,11 +420,15 @@
         chip.textContent = record.san;
 
         if (record.classification) {
+            const meta = window.getClassificationMeta ? window.getClassificationMeta(record.classification) : null;
             const badge = document.createElement("span");
-            badge.className = "classification-badge ms-1";
-            badge.style.backgroundColor = classificationColor(record.classification);
-            badge.textContent = classificationAbbrev(record.classification);
-            badge.title = record.classification;
+            badge.className = "classification-circle-icon classification-circle-sm ms-1";
+            badge.style.backgroundColor = meta ? meta.color : classificationColor(record.classification);
+            badge.style.color = (meta && meta.textColor) || "#ffffff";
+            badge.innerHTML = window.classificationIconInnerHtml
+                ? window.classificationIconInnerHtml(record.classification)
+                : escapeHtml(classificationAbbrev(record.classification));
+            badge.title = meta ? meta.label : record.classification;
             chip.appendChild(badge);
         }
 
@@ -470,11 +474,11 @@
         const coachingLesson = data.coaching_lesson || "";
 
         return `
-            <div class="ai-coach-card card bg-dark border-secondary p-3 mt-3 shadow-sm rounded-3">
+            <div class="ai-coach-card card bg-body-tertiary border-secondary-subtle p-3 mt-3 shadow-sm rounded-3">
                 <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary">
                     <div class="d-flex align-items-center gap-2">
                         <i data-lucide="bot" class="lucide-icon text-primary fs-5"></i>
-                        <span class="text-light fw-bold">AI Move Coach</span>
+                        <span class="text-body fw-bold">AI Move Coach</span>
                         ${sourceBadge}
                     </div>
                     <button id="btnRegenerateAiCoach" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.75rem;" title="Regenerate this move explanation">
@@ -487,7 +491,7 @@
                     <div class="text-info small fw-bold text-uppercase mb-1" style="letter-spacing: 0.5px;">
                         <i data-lucide="info" class="lucide-icon me-1"></i>What Happened
                     </div>
-                    <div class="text-light small lh-sm">${escapeHtml(whatHappened)}</div>
+                    <div class="text-body small lh-sm">${escapeHtml(whatHappened)}</div>
                 </div>` : ''}
 
                 ${enginePerspective ? `
@@ -495,7 +499,7 @@
                     <div class="text-warning small fw-bold text-uppercase mb-1" style="letter-spacing: 0.5px;">
                         <i data-lucide="cpu" class="lucide-icon me-1"></i>Engine Perspective
                     </div>
-                    <div class="text-light small lh-sm">${escapeHtml(enginePerspective)}</div>
+                    <div class="text-body small lh-sm">${escapeHtml(enginePerspective)}</div>
                 </div>` : ''}
 
                 ${coachingLesson ? `
@@ -503,7 +507,7 @@
                     <div class="text-success small fw-bold text-uppercase mb-1" style="letter-spacing: 0.5px;">
                         <i data-lucide="graduation-cap" class="lucide-icon me-1"></i>Coaching Lesson
                     </div>
-                    <div class="text-light small lh-sm">${escapeHtml(coachingLesson)}</div>
+                    <div class="text-body small lh-sm">${escapeHtml(coachingLesson)}</div>
                 </div>` : ''}
             </div>
         `;
@@ -537,8 +541,12 @@
         }
 
         const color = classificationColor(record.classification || "Best");
+        const meta = window.getClassificationMeta ? window.getClassificationMeta(record.classification) : null;
+        const circleHtml = record.classification && window.renderClassificationCircleHtml
+            ? window.renderClassificationCircleHtml(record.classification, "classification-circle-sm me-1")
+            : "";
         const classBadge = record.classification
-            ? `<span class="classification-badge me-1" style="background-color:${color};">${classificationAbbrev(record.classification)} ${escapeHtml(record.classification)}</span>`
+            ? `<span class="d-inline-flex align-items-center fw-bold small me-2" style="color:${color};">${circleHtml}${escapeHtml(meta ? meta.label : record.classification)}</span>`
             : '';
 
         let engineMsg = `<strong>Move ${record.plyNumber}: ${escapeHtml(record.san)}</strong>`;
@@ -561,20 +569,20 @@
             aiSectionHtml = formatAiCoachingCard(record.aiComment, record);
         } else if (isAutoCoachingRunning) {
             aiSectionHtml = `
-                <div class="card bg-dark border-secondary p-3 mt-3 shadow-sm rounded-3">
+                <div class="card bg-body-tertiary border-secondary-subtle p-3 mt-3 shadow-sm rounded-3">
                     <div class="d-flex align-items-center justify-content-between">
-                        <span class="text-light small">
+                        <span class="text-body small">
                             <i data-lucide="loader-2" class="lucide-icon lucide-spin me-2 text-primary"></i>Generating AI coaching explanation...
                         </span>
-                        <span class="badge bg-secondary-subtle text-light small">In progress</span>
+                        <span class="badge bg-secondary-subtle text-body small">In progress</span>
                     </div>
                 </div>
             `;
         } else if (window.IS_AUTHENTICATED && record.classification) {
             aiSectionHtml = `
-                <div id="aiMoveAutoLoadingBox" class="card bg-dark border-secondary p-3 mt-3 shadow-sm rounded-3">
+                <div id="aiMoveAutoLoadingBox" class="card bg-body-tertiary border-secondary-subtle p-3 mt-3 shadow-sm rounded-3">
                     <div class="d-flex align-items-center justify-content-between">
-                        <span class="text-light small">
+                        <span class="text-body small">
                             <i data-lucide="loader-2" class="lucide-icon lucide-spin me-2 text-primary"></i>Analyzing move with AI Coach...
                         </span>
                     </div>
@@ -586,7 +594,7 @@
             }, 600);
         } else if (window.IS_AUTHENTICATED) {
             aiSectionHtml = `
-                <div class="card bg-dark border-secondary p-2 mt-2">
+                <div class="card bg-body-tertiary border-secondary-subtle p-2 mt-2">
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="text-muted small">
                             <i data-lucide="bot" class="lucide-icon me-1 text-primary"></i>Run Game Review to enable automatic AI move coaching.
@@ -656,9 +664,14 @@
         const textEl = document.getElementById("blunderExplanationText");
 
         const color = classificationColor(record.classification || "Mistake");
+        const meta = window.getClassificationMeta ? window.getClassificationMeta(record.classification) : null;
         if (badge) {
-            badge.textContent = `${classificationAbbrev(record.classification)} ${record.classification}`;
+            const innerIcon = window.classificationIconInnerHtml
+                ? window.classificationIconInnerHtml(record.classification)
+                : escapeHtml(classificationAbbrev(record.classification));
+            badge.innerHTML = `<span class="d-inline-flex align-items-center gap-1">${innerIcon}<span>${escapeHtml(meta ? meta.label : record.classification)}</span></span>`;
             badge.style.backgroundColor = color;
+            badge.style.color = (meta && meta.textColor) || "#ffffff";
         }
         if (title) {
             title.textContent = `Why Was This a ${record.classification}?`;
@@ -1187,31 +1200,31 @@
 
             <!-- Skills Breakdown for player -->
             <div class="card bg-body-tertiary border-secondary p-3 mb-3">
-                <h6 class="mb-3 text-light d-flex justify-content-between align-items-center">
+                <h6 class="mb-3 text-body d-flex justify-content-between align-items-center">
                     <span><i data-lucide="brain" class="lucide-icon text-info me-2"></i>Performance Skills (${pSide.toUpperCase()})</span>
                     <span class="badge bg-secondary-subtle text-secondary small">Documented Formulas</span>
                 </h6>
                 <div class="row g-2">
                     <div class="col-6 col-md-3">
-                        <div class="p-2 border rounded text-center bg-dark-subtle">
+                        <div class="p-2 border rounded text-center bg-body-tertiary">
                             <div class="small text-muted">Tactics</div>
                             <div class="fw-bold fs-5 text-warning">${playerSkills.tactics !== undefined ? playerSkills.tactics + '%' : '—'}</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="p-2 border rounded text-center bg-dark-subtle">
+                        <div class="p-2 border rounded text-center bg-body-tertiary">
                             <div class="small text-muted">Opening</div>
                             <div class="fw-bold fs-5 text-info">${playerSkills.opening !== undefined ? playerSkills.opening + '%' : '—'}</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="p-2 border rounded text-center bg-dark-subtle">
+                        <div class="p-2 border rounded text-center bg-body-tertiary">
                             <div class="small text-muted">Endgame</div>
                             <div class="fw-bold fs-5 text-success">${playerSkills.endgame !== undefined ? playerSkills.endgame + '%' : '—'}</div>
                         </div>
                     </div>
                     <div class="col-6 col-md-3">
-                        <div class="p-2 border rounded text-center bg-dark-subtle">
+                        <div class="p-2 border rounded text-center bg-body-tertiary">
                             <div class="small text-muted">Consistency</div>
                             <div class="fw-bold fs-5 text-primary">${playerSkills.consistency !== undefined ? playerSkills.consistency + '%' : '—'}</div>
                         </div>
@@ -1552,6 +1565,18 @@
     function initEvalChart() {
         const ctx = document.getElementById("evalChart");
         if (!ctx || typeof Chart === "undefined") return;
+
+        const existingChart = Chart.getChart(ctx);
+        if (existingChart) {
+            existingChart.destroy();
+        }
+        if (evalChart && evalChart !== existingChart) {
+            evalChart.destroy();
+        }
+
+        const ct = window.getChessLabChartTheme ? window.getChessLabChartTheme() : {
+            grid: "rgba(255, 255, 255, 0.06)", tick: "#94a3b8",
+        };
         evalChart = new Chart(ctx, {
             type: "line",
             data: {
@@ -1573,20 +1598,33 @@
                     y: {
                         suggestedMin: -5,
                         suggestedMax: 5,
-                        title: { display: true, text: "Pawns (White +)", color: "#94a3b8" },
-                        grid: { color: "rgba(255, 255, 255, 0.05)" },
-                        ticks: { color: "#94a3b8" },
+                        title: { display: true, text: "Pawns (White +)", color: ct.tick },
+                        grid: { color: ct.grid },
+                        ticks: { color: ct.tick },
                     },
                     x: {
-                        title: { display: true, text: "Ply", color: "#94a3b8" },
-                        grid: { color: "rgba(255, 255, 255, 0.05)" },
-                        ticks: { color: "#94a3b8" },
+                        title: { display: true, text: "Ply", color: ct.tick },
+                        grid: { color: ct.grid },
+                        ticks: { color: ct.tick },
                     },
                 },
                 plugins: { legend: { display: false } },
             },
         });
         updateEvalChart();
+
+        window.addEventListener("chesslab:themechange", () => {
+            if (!evalChart || !evalChart.options.scales) return;
+            const nextCt = window.getChessLabChartTheme ? window.getChessLabChartTheme() : ct;
+            ["x", "y"].forEach((axis) => {
+                const s = evalChart.options.scales[axis];
+                if (!s) return;
+                if (s.title) s.title.color = nextCt.tick;
+                if (s.ticks) s.ticks.color = nextCt.tick;
+                if (s.grid) s.grid.color = nextCt.grid;
+            });
+            evalChart.update("none");
+        });
     }
 
     function updateEvalChart() {

@@ -4,23 +4,22 @@
 {% block extra_head %}
 <style>
     .report-hero {
-        background: #161b22;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--cl-bg-surface);
+        border: 1px solid var(--cl-border);
         border-radius: 12px;
         padding: 1.5rem 1.75rem;
         margin-bottom: 1.75rem;
     }
     .game-review-panel {
-        background: #1c2430;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--cl-bg-surface);
+        border: 1px solid var(--cl-border);
         border-radius: 12px;
         overflow: hidden;
-        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25);
     }
     .game-review-header {
-        background: #141a21;
+        background: var(--cl-bg-subtle);
         padding: 0.85rem 1.25rem;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        border-bottom: 1px solid var(--cl-border);
     }
     .review-table {
         margin-bottom: 0;
@@ -33,13 +32,13 @@
         text-transform: uppercase;
         letter-spacing: 0.05em;
         padding: 0.85rem 1.25rem;
-        border-bottom: 2px solid rgba(255, 255, 255, 0.08);
-        background: rgba(255, 255, 255, 0.02);
+        border-bottom: 2px solid var(--cl-border);
+        background: var(--cl-bg-subtle);
     }
     .review-table td {
         padding: 0.75rem 1.25rem;
         vertical-align: middle;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid var(--cl-border);
         font-size: 0.92rem;
         transition: background-color 0.15s ease;
     }
@@ -47,7 +46,7 @@
         cursor: pointer;
     }
     .review-table tr.clickable-row:hover td {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--cl-bg-elevated);
     }
     .accuracy-hero-val {
         font-size: 1.85rem;
@@ -58,25 +57,28 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
         border-radius: 50%;
         color: #fff;
-        font-size: 0.78rem;
+        font-size: 0.72rem;
         font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
         margin-right: 0.6rem;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+        flex-shrink: 0;
+        vertical-align: middle;
     }
     .skill-card {
         border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        background: #161b22;
+        border: 1px solid var(--cl-border);
+        background: var(--cl-bg-surface);
         padding: 1.15rem;
         height: 100%;
     }
     .skill-meter-bg {
         height: 8px;
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--cl-bg-elevated);
         border-radius: 4px;
         overflow: hidden;
         margin-top: 0.4rem;
@@ -87,16 +89,16 @@
         transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .critical-moment-card {
-        border-left: 4px solid #ef4444;
+        border-left: 4px solid var(--cl-danger);
         border-radius: 8px;
-        background: #161b22;
-        border: 1px solid rgba(255, 255, 255, 0.06);
+        background: var(--cl-bg-surface);
+        border: 1px solid var(--cl-border);
         margin-bottom: 0.75rem;
         padding: 0.85rem 1.15rem;
         transition: transform 0.15s ease, background-color 0.15s ease;
     }
     .critical-moment-card:hover {
-        background-color: rgba(255, 255, 255, 0.03);
+        background-color: var(--cl-bg-elevated);
         transform: translateX(2px);
     }
     .chart-container-report {
@@ -105,8 +107,8 @@
         width: 100%;
     }
     .accordion-button:not(.collapsed) {
-        background-color: rgba(255, 255, 255, 0.03);
-        color: var(--bs-primary);
+        background-color: var(--cl-bg-subtle);
+        color: var(--cl-accent);
     }
     @media print {
         .app-navbar, .app-footer, .no-print, .btn-accordion-toggle {
@@ -148,12 +150,12 @@
                     <span class="badge bg-primary text-white d-inline-flex align-items-center"><i data-lucide="shield" class="me-1"></i>Game Review</span>
                     <span id="headerResultBadge" class="badge bg-secondary">Result: {{ game.result }}</span>
                     {% if game.eco_code %}
-                    <span class="badge bg-dark border text-light">{{ game.eco_code }}</span>
+                    <span class="badge bg-secondary-subtle border text-body">{{ game.eco_code }}</span>
                     {% endif %}
                 </div>
                 <h2 class="fw-bold mb-1" id="gameTitle">{{ game.title }}</h2>
                 <div class="text-muted small">
-                    <span class="me-3 d-inline-flex align-items-center"><i data-lucide="crown" class="me-1"></i><strong class="text-light" id="heroWhiteName">{{ game.white }}</strong> (White) vs <strong class="text-light" id="heroBlackName">{{ game.black }}</strong> (Black)</span>
+                    <span class="me-3 d-inline-flex align-items-center"><i data-lucide="crown" class="me-1"></i><strong class="text-body" id="heroWhiteName">{{ game.white }}</strong> (White) vs <strong class="text-body" id="heroBlackName">{{ game.black }}</strong> (Black)</span>
                     <span class="me-3 d-inline-flex align-items-center"><i data-lucide="calendar" class="me-1"></i>{{ game.game_date }}</span>
                     {% if game.opening_name %}
                     <span class="d-inline-flex align-items-center"><i data-lucide="book-open" class="me-1"></i>{{ game.opening_name }}{% if game.opening_variation %} &mdash; {{ game.opening_variation }}{% endif %}</span>
@@ -164,7 +166,7 @@
                 <label class="form-label small text-muted mb-1 d-block">Perspective Player</label>
                 <div class="btn-group btn-group-sm" role="group" id="perspectiveBtnGroup">
                     <button type="button" class="btn btn-primary d-inline-flex align-items-center" data-side="white" id="btnSideWhite">
-                        <i data-lucide="circle" class="text-light me-1" style="width:0.65rem; height:0.65rem;"></i>White
+                        <i data-lucide="circle" class="text-body me-1" style="width:0.65rem; height:0.65rem;"></i>White
                     </button>
                     <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center" data-side="black" id="btnSideBlack">
                         <i data-lucide="circle-dot" class="text-secondary me-1" style="width:0.65rem; height:0.65rem;"></i>Black
@@ -191,7 +193,7 @@
                         <i data-lucide="sparkles"></i>
                     </div>
                     <div>
-                        <h5 class="fw-bold mb-1 text-light">Stockfish Game Review Required</h5>
+                        <h5 class="fw-bold mb-1 text-body">Stockfish Game Review Required</h5>
                         <p class="text-muted mb-0 small">This game was imported from Chess.com and hasn't been evaluated yet. Run Game Review to calculate move accuracies, classify moves (Brilliant, Great, Best, Blunders), and generate phase performance graphs.</p>
                     </div>
                 </div>
@@ -225,7 +227,7 @@
                     <div class="game-review-header d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center gap-2">
                             <i data-lucide="trophy" class="text-warning fs-5"></i>
-                            <span class="fw-bold fs-6 text-uppercase tracking-wide text-light">Game Review</span>
+                            <span class="fw-bold fs-6 text-uppercase tracking-wide text-body">Game Review</span>
                         </div>
                         <span class="badge bg-secondary-subtle text-body small" id="reviewTotalMovesBadge">— Moves</span>
                     </div>
@@ -236,7 +238,7 @@
                                 <tr>
                                     <th style="width: 44%;">Metric</th>
                                     <th class="text-end" style="width: 28%;" id="thWhitePlayer">
-                                        <i data-lucide="circle" class="text-light me-1" style="width:0.75rem; height:0.75rem;"></i>White
+                                        <i data-lucide="circle" class="text-body me-1" style="width:0.75rem; height:0.75rem;"></i>White
                                     </th>
                                     <th class="text-end" style="width: 28%;" id="thBlackPlayer">
                                         <i data-lucide="circle-dot" class="text-secondary me-1" style="width:0.75rem; height:0.75rem;"></i>Black
@@ -279,6 +281,16 @@
                                     <td class="text-end fw-bold fs-6" id="countBlackGreat">0</td>
                                 </tr>
 
+                                <!-- Book Move -->
+                                <tr class="clickable-row" data-classification="Book Move" title="Click to filter moves">
+                                    <td>
+                                        <span class="classification-icon-badge"></span>
+                                        <span class="fw-semibold">Book</span>
+                                    </td>
+                                    <td class="text-end fw-bold fs-6" id="countWhiteBook">0</td>
+                                    <td class="text-end fw-bold fs-6" id="countBlackBook">0</td>
+                                </tr>
+
                                 <!-- Best Move -->
                                 <tr class="clickable-row" data-classification="Best" title="Click to filter moves">
                                     <td>
@@ -307,16 +319,6 @@
                                     </td>
                                     <td class="text-end fw-bold fs-6" id="countWhiteGood">0</td>
                                     <td class="text-end fw-bold fs-6" id="countBlackGood">0</td>
-                                </tr>
-
-                                <!-- Book Move -->
-                                <tr class="clickable-row" data-classification="Book Move" title="Click to filter moves">
-                                    <td>
-                                        <span class="classification-icon-badge"></span>
-                                        <span class="fw-semibold">Book</span>
-                                    </td>
-                                    <td class="text-end fw-bold fs-6" id="countWhiteBook">0</td>
-                                    <td class="text-end fw-bold fs-6" id="countBlackBook">0</td>
                                 </tr>
 
                                 <!-- Inaccuracy -->
@@ -387,7 +389,7 @@
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <div class="d-flex align-items-center gap-2">
                                 <i data-lucide="brain" class="text-primary fs-5"></i>
-                                <span class="fw-bold fs-6 text-uppercase text-light">Skills Assessment</span>
+                                <span class="fw-bold fs-6 text-uppercase text-body">Skills Assessment</span>
                             </div>
                             <span class="badge bg-primary-subtle text-primary" id="skillsPerspectiveBadge">Player (White)</span>
                         </div>
@@ -395,7 +397,7 @@
                         <!-- Skill 1: Tactical Performance -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center small">
-                                <span class="fw-semibold text-light d-inline-flex align-items-center">
+                                <span class="fw-semibold text-body d-inline-flex align-items-center">
                                     <i data-lucide="zap" class="text-warning me-1"></i>Tactical Performance
                                 </span>
                                 <span class="fw-bold" id="skillTacticsVal">—%</span>
@@ -409,7 +411,7 @@
                         <!-- Skill 2: Opening Performance -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center small">
-                                <span class="fw-semibold text-light d-inline-flex align-items-center">
+                                <span class="fw-semibold text-body d-inline-flex align-items-center">
                                     <i data-lucide="castle" class="text-info me-1"></i>Opening Performance
                                 </span>
                                 <span class="fw-bold" id="skillOpeningVal">—%</span>
@@ -423,7 +425,7 @@
                         <!-- Skill 3: Endgame Performance -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center small">
-                                <span class="fw-semibold text-light d-inline-flex align-items-center">
+                                <span class="fw-semibold text-body d-inline-flex align-items-center">
                                     <i data-lucide="hourglass" class="text-success me-1"></i>Endgame Performance
                                 </span>
                                 <span class="fw-bold" id="skillEndgameVal">—%</span>
@@ -437,7 +439,7 @@
                         <!-- Skill 4: Move Accuracy -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center small">
-                                <span class="fw-semibold text-light d-inline-flex align-items-center">
+                                <span class="fw-semibold text-body d-inline-flex align-items-center">
                                     <i data-lucide="target" class="text-primary me-1"></i>Accuracy Score
                                 </span>
                                 <span class="fw-bold" id="skillAccuracyVal">—%</span>
@@ -451,7 +453,7 @@
                         <!-- Skill 5: Consistency -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center small">
-                                <span class="fw-semibold text-light d-inline-flex align-items-center">
+                                <span class="fw-semibold text-body d-inline-flex align-items-center">
                                     <i data-lucide="trending-up" class="text-info me-1"></i>Consistency
                                 </span>
                                 <span class="fw-bold" id="skillConsistencyVal">—%</span>
@@ -468,7 +470,7 @@
                         <div class="small fw-bold text-uppercase text-primary mb-1 d-inline-flex align-items-center">
                             <i data-lucide="lightbulb" class="me-1"></i>Coach Insight & Focus Area
                         </div>
-                        <div class="small fw-semibold text-light mb-1" id="skillsSummaryText">Calculating performance summary...</div>
+                        <div class="small fw-semibold text-body mb-1" id="skillsSummaryText">Calculating performance summary...</div>
                         <div class="small text-warning" id="skillsPracticeText">Identifying areas needing practice...</div>
                     </div>
                 </div>
@@ -483,7 +485,7 @@
             <!-- A. Phase-by-Phase Analysis -->
             <div class="accordion-item panel-card border-secondary mb-3 rounded overflow-hidden">
                 <h2 class="accordion-header" id="headingPhase">
-                    <button class="accordion-button fw-bold text-light d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePhase" aria-expanded="true" aria-controls="collapsePhase">
+                    <button class="accordion-button fw-bold text-body d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePhase" aria-expanded="true" aria-controls="collapsePhase">
                         <i data-lucide="layers" class="text-primary me-2"></i>Game Phase Analysis (Opening, Middlegame, Endgame)
                     </button>
                 </h2>
@@ -523,7 +525,7 @@
             <!-- B. Critical Turning Points -->
             <div class="accordion-item panel-card border-secondary mb-3 rounded overflow-hidden">
                 <h2 class="accordion-header" id="headingCritical">
-                    <button class="accordion-button fw-bold text-light d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCritical" aria-expanded="true" aria-controls="collapseCritical">
+                    <button class="accordion-button fw-bold text-body d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCritical" aria-expanded="true" aria-controls="collapseCritical">
                         <i data-lucide="zap" class="text-warning me-2"></i>Critical Turning Points & Significant Swings
                         <span class="badge bg-secondary ms-2" id="criticalMomentsCountBadge">0 Moments</span>
                     </button>
@@ -540,7 +542,7 @@
             <!-- C. Full Game Evaluation Graph -->
             <div class="accordion-item panel-card border-secondary mb-3 rounded overflow-hidden">
                 <h2 class="accordion-header" id="headingEval">
-                    <button class="accordion-button fw-bold text-light d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEval" aria-expanded="true" aria-controls="collapseEval">
+                    <button class="accordion-button fw-bold text-body d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseEval" aria-expanded="true" aria-controls="collapseEval">
                         <i data-lucide="line-chart" class="text-info me-2"></i>Full Game Evaluation Curve
                     </button>
                 </h2>
@@ -563,7 +565,7 @@
             <!-- D. AI Game Coaching Recap -->
             <div class="accordion-item panel-card border-secondary mb-3 rounded overflow-hidden">
                 <h2 class="accordion-header" id="headingAi">
-                    <button class="accordion-button fw-bold text-light d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAi" aria-expanded="true" aria-controls="collapseAi">
+                    <button class="accordion-button fw-bold text-body d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAi" aria-expanded="true" aria-controls="collapseAi">
                         <i data-lucide="bot" class="text-primary me-2"></i>AI Coach Narrative Summary
                     </button>
                 </h2>
@@ -585,7 +587,7 @@
             <!-- E. Move-by-Move Review List -->
             <div class="accordion-item panel-card border-secondary rounded overflow-hidden">
                 <h2 class="accordion-header" id="headingMoves">
-                    <button class="accordion-button fw-bold text-light d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMoves" aria-expanded="false" aria-controls="collapseMoves">
+                    <button class="accordion-button fw-bold text-body d-flex align-items-center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMoves" aria-expanded="false" aria-controls="collapseMoves">
                         <i data-lucide="list-ordered" class="text-success me-2"></i>Move-by-Move Review List
                     </button>
                 </h2>

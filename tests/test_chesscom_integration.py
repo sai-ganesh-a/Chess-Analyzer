@@ -255,13 +255,16 @@ class TestChesscomSyncAndStats:
         assert refreshed.chess_com_username == "newhandle123"
 
     def test_dashboard_renders_recent_games_container_and_no_top_right_analyze(self, client, db, authenticated_user):
-        response = client.get("/dashboard")
-        assert response.status_code == 200
+        dash_resp = client.get("/dashboard")
+        assert dash_resp.status_code == 200
         # Verify the top right "New Analysis" button was removed as requested
-        assert b"New Analysis" not in response.data
-        # Verify the recent chess.com games container is present in the dashboard
-        assert b"ccRecentGamesList" in response.data
-        assert b"Recent Chess.com Matches" in response.data
+        assert b"New Analysis" not in dash_resp.data
+
+        # Recent Chess.com games container was intentionally moved to /games
+        games_resp = client.get("/games")
+        assert games_resp.status_code == 200
+        assert b"New Analysis" not in games_resp.data
+        assert b"ccRecentGamesList" in games_resp.data
 
     def test_game_performance_report_for_unanalyzed_game(self, client, db, authenticated_user):
         game = Game(
@@ -292,6 +295,8 @@ class TestChesscomSyncAndStats:
         assert data["performance"]["white"]["skills"]["tactics"] is None
 
     def test_run_game_review_endpoint(self, client, db, authenticated_user):
+        import chess
+
         game = Game(
             user_id=authenticated_user.id,
             white="magnuscarlsen",
@@ -301,14 +306,20 @@ class TestChesscomSyncAndStats:
         )
         db.session.add(game)
         db.session.flush()
-        db.session.add(Move(
-            game_id=game.id,
-            ply_number=1,
-            move_san="f3",
-            move_uci="f2f3",
-            fen_before="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-            fen_after="rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
-        ))
+
+        # 1. e4 e5 2. h3 -> ply 3 (h3) is non-book so White has a counted move
+        board = chess.Board()
+        for idx, san in enumerate(("e4", "e5", "h3"), start=1):
+            fen_before = board.fen()
+            move = board.push_san(san)
+            db.session.add(Move(
+                game_id=game.id,
+                ply_number=idx,
+                move_san=san,
+                move_uci=move.uci(),
+                fen_before=fen_before,
+                fen_after=board.fen(),
+            ))
         db.session.commit()
 
         resp = client.post(f"/api/game/{game.id}/run_review", json={"depth": 6})
@@ -318,7 +329,7 @@ class TestChesscomSyncAndStats:
         assert data["performance"]["white"]["accuracy"] is not None
 
         # Verify DB moves were updated
-        m = Move.query.filter_by(game_id=game.id, ply_number=1).first()
+        m = Move.query.filter_by(game_id=game.id, ply_number=3).first()
         assert m.classification is not None
 
     def test_batch_analyze_chesscom_endpoint(self, client, db, authenticated_user):

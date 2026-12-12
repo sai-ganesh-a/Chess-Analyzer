@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Chess Analysis{% endblock %} | ChessLab</title>
+    <script>
+        (function () {
+            var STORAGE_KEY = "chesslab_theme";
+            var serverTheme = "{{ current_user.settings.theme if current_user.is_authenticated and current_user.settings and current_user.settings.theme in ('light', 'dark') else 'dark' }}";
+            var stored = null;
+            try { stored = window.localStorage.getItem(STORAGE_KEY); } catch (e) {}
+            var active = (stored === "light" || stored === "dark") ? stored : serverTheme;
+            document.documentElement.setAttribute("data-bs-theme", active);
+            try { window.localStorage.setItem(STORAGE_KEY, active); } catch (e) {}
+        })();
+    </script>
 
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/tailwind.css') }}" rel="stylesheet">
@@ -26,13 +37,18 @@
             <ul class="navbar-nav me-auto">
                 {% if current_user.is_authenticated %}
                 <li class="nav-item">
-                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.analysis' %}active text-white fw-semibold{% endif %}" href="{{ url_for('main.analysis') }}">
+                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.analysis' %}active fw-semibold{% endif %}" href="{{ url_for('main.analysis') }}">
                         <i data-lucide="chart-no-axes-combined" class="me-1"></i>Analysis Board
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.dashboard' %}active text-white fw-semibold{% endif %}" href="{{ url_for('main.dashboard') }}">
+                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.dashboard' %}active fw-semibold{% endif %}" href="{{ url_for('main.dashboard') }}">
                         <i data-lucide="layout-dashboard" class="me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link d-inline-flex align-items-center {% if request.endpoint == 'main.games' %}active fw-semibold{% endif %}" href="{{ url_for('main.games') }}">
+                        <i data-lucide="swords" class="me-1"></i>Games
                     </a>
                 </li>
                 {% endif %}
@@ -52,6 +68,11 @@
                         <li>
                             <a class="dropdown-item d-flex align-items-center" href="{{ url_for('main.dashboard') }}">
                                 <i data-lucide="layout-dashboard" class="me-2"></i>Dashboard
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center" href="{{ url_for('main.games') }}">
+                                <i data-lucide="swords" class="me-2"></i>Games
                             </a>
                         </li>
                         <li><hr class="dropdown-divider"></li>

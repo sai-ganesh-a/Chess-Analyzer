@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}Games{% endblock %}
+
+{% block extra_head %}
+<style>
+    .games-tabs {
+        border-bottom: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.08));
+        gap: 0.5rem;
+    }
+    .games-tabs .nav-link {
+        color: var(--bs-secondary-color, #94a3b8);
+        border: none;
+        border-bottom: 2px solid transparent;
+        border-radius: 0;
+        padding: 0.7rem 1.1rem;
+        font-weight: 600;
+        font-size: 0.92rem;
+        transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .games-tabs .nav-link:hover {
+        color: var(--bs-body-color, #f1f5f9);
+    }
+    .games-tabs .nav-link.active {
+        color: #22c55e;
+        background: transparent;
+        border-bottom-color: #22c55e;
+    }
+    .games-stat-tile {
+        background: var(--bs-tertiary-bg, #141a21);
+        border: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.07));
+        border-radius: 10px;
+        padding: 0.75rem 0.5rem;
+    }
+    .cc-game-item {
+        background: var(--bs-tertiary-bg, #141a21);
+        border: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.08));
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+        transition: border-color 0.15s ease;
+    }
+    .cc-game-item:hover {
+        border-color: rgba(34, 197, 94, 0.3);
+    }
+    #analyzedGamesTable tr td {
+        padding: 0.75rem 0.85rem;
+        border-bottom: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.06));
+        font-size: 0.88rem;
+    }
+    #analyzedGamesTable thead th {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--bs-secondary-color, #94a3b8);
+        padding: 0.75rem 0.85rem;
+        border-bottom: 1px solid var(--bs-border-color, rgba(255, 255, 255, 0.1));
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3" id="gamesRoot" style="max-width: 1320px;">
+    <!-- A. Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1 d-flex align-items-center">
+                <i data-lucide="swords" class="text-success me-2"></i>Games
+            </h3>
+            <p class="text-muted small mb-0">
+                Manage your imported games, analyze new matches and revisit previous analysis.
+            </p>
+        </div>
+    </div>
+
+    <!-- B. Chess.com Synchronization -->
+    <div class="card panel-card p-3 mb-4" id="chesscomIntegrationCard">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="p-2 rounded bg-success-subtle text-success d-inline-flex align-items-center justify-content-center">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2C9.5 2 7.5 4 7.5 6.5C7.5 7.9 8.2 9.1 9.2 9.9C8.3 10.9 7 12.8 7 15.5H17C17 12.8 15.7 10.9 14.8 9.9C15.8 9.1 16.5 7.9 16.5 6.5C16.5 4 14.5 2 12 2ZM6 18H18V20C18 21.1 17.1 22 16 22H8C6.9 22 6 21.1 6 20V18Z" fill="#22c55e"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h6 class="mb-0 fw-bold">Chess.com Synchronization</h6>
+                        <span id="chesscomUsernameBadge" class="badge bg-success-subtle text-success fw-semibold d-inline-flex align-items-center">
+                            <i data-lucide="at-sign" class="me-1 lucide-sm"></i><span id="chesscomUserHandle">{{ current_user.chess_com_username or 'Not Connected' }}</span>
+                        </span>
+                    </div>
+                    <small class="text-muted" id="chesscomLastSyncText">
+                        {% if current_user.last_synced_at %}
+                            Last synced: {{ current_user.last_synced_at.strftime('%b %d, %Y at %H:%M') }} UTC
+                        {% else %}
+                            No games synced yet
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+
+            <!-- Sync & Edit Actions -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% if current_user.chess_com_username %}
+                <button id="btnBatchAnalyzeChesscom" class="btn btn-sm btn-outline-success d-inline-flex align-items-center" title="Analyze recent games with Stockfish">
+                    <i data-lucide="sparkles" class="me-1"></i>Analyze Recent
+                </button>
+                <button id="btnSyncChesscom" class="btn btn-sm btn-success d-inline-flex align-items-center">
+                    <i data-lucide="rotate-cw" class="me-1"></i>Sync Games
+                </button>
+                <button id="btnOpenChangeUsernameModal" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#changeChesscomModal" title="Update Chess.com Username" aria-label="Update Chess.com Username">
+                    <i data-lucide="edit-3"></i>
+                </button>
+                {% else %}
+                <button class="btn btn-sm btn-success d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#changeChesscomModal">
+                    <i data-lucide="link" class="me-1"></i>Connect &amp; Import Games
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="syncFeedbackAlert" class="alert d-none py-2 small mb-3"></div>
+
+        <!-- Chess.com Stats Grid -->
+        <div id="chesscomStatsRow" class="row g-2 text-center pt-2 border-top border-secondary-subtle">
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">Imported Games</div>
+                    <div class="fs-5 fw-bold text-body" id="ccTotalImported">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">White / Black</div>
+                    <div class="fs-5 fw-bold text-body" id="ccWhiteBlack">0 / 0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">Wins</div>
+                    <div class="fs-5 fw-bold text-success" id="ccWins">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">Losses</div>
+                    <div class="fs-5 fw-bold text-danger" id="ccLosses">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">Draws</div>
+                    <div class="fs-5 fw-bold text-warning" id="ccDraws">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-sm-4 col-md-2">
+                <div class="games-stat-tile">
+                    <div class="text-muted small">Win Rate</div>
+                    <div class="fs-5 fw-bold text-info" id="ccWinRate">0.0%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- C. Separate Game Collections (Tabs) -->
+    <div class="card panel-card p-3">
+        <ul class="nav nav-tabs games-tabs mb-3" id="gamesCollectionTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active d-inline-flex align-items-center gap-2" id="chesscom-games-tab" data-bs-toggle="tab" data-bs-target="#chesscomGamesPane" type="button" role="tab" aria-controls="chesscomGamesPane" aria-selected="true">
+                    <i data-lucide="globe" class="lucide-sm"></i>
+                    <span>Chess.com Games</span>
+                    <span class="badge bg-secondary-subtle text-body" id="ccRecentGamesBadge">0</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link d-inline-flex align-items-center gap-2" id="saved-games-tab" data-bs-toggle="tab" data-bs-target="#savedGamesPane" type="button" role="tab" aria-controls="savedGamesPane" aria-selected="false">
+                    <i data-lucide="list-checks" class="lucide-sm"></i>
+                    <span>Saved &amp; Analyzed Games</span>
+                    <span class="badge bg-secondary-subtle text-body" id="tableGamesCountBadge">0</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="gamesCollectionTabContent">
+            <!-- TAB 1: Chess.com Games -->
+            <div class="tab-pane fade show active" id="chesscomGamesPane" role="tabpanel" aria-labelledby="chesscom-games-tab" tabindex="0">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <small class="text-muted">Recent matches fetched from Chess.com. Click <strong>Analyze</strong> on any game to review key moves &amp; blunders.</small>
+                </div>
+
+                <div id="ccGamesLoading" class="text-center py-4 text-muted small d-none">
+                    <i data-lucide="loader-2" class="lucide-spin me-1"></i>Loading Chess.com games...
+                </div>
+
+                <div id="ccRecentGamesList" class="d-flex flex-column gap-2">
+                    <!-- Populated dynamically via games.js -->
+                </div>
+
+                <div id="ccNoGamesPlaceholder" class="text-center py-5 text-muted small d-none">
+                    <i data-lucide="swords" class="lucide-2xl mb-2 text-secondary d-block mx-auto"></i>
+                    No Chess.com games synced yet. Click <strong>Sync Games</strong> above to retrieve your latest matches.
+                </div>
+            </div>
+
+            <!-- TAB 2: Saved & Analyzed Games -->
+            <div class="tab-pane fade" id="savedGamesPane" role="tabpanel" aria-labelledby="saved-games-tab" tabindex="0">
+                <!-- Filter Controls -->
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-12 col-md-4">
+                        <input type="text" id="savedSearchInput" class="form-control form-control-sm" placeholder="Search opponent, player, or opening...">
+                    </div>
+                    <div class="col-6 col-md-auto">
+                        <select id="savedColorFilter" class="form-select form-select-sm">
+                            <option value="all" selected>All Colors</option>
+                            <option value="white">As White</option>
+                            <option value="black">As Black</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-auto">
+                        <select id="savedResultFilter" class="form-select form-select-sm">
+                            <option value="all" selected>All Results</option>
+                            <option value="win">Wins</option>
+                            <option value="loss">Losses</option>
+                            <option value="draw">Draws</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-auto">
+                        <select id="savedStatusFilter" class="form-select form-select-sm">
+                            <option value="all" selected>All Statuses</option>
+                            <option value="analyzed">Analyzed</option>
+                            <option value="unanalyzed">Unanalyzed</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-auto ms-md-auto">
+                        <button id="btnResetSavedFilters" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center w-100 justify-content-center">
+                            <i data-lucide="x" class="me-1"></i>Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div id="savedGamesLoading" class="text-center py-4 text-muted small d-none">
+                    <i data-lucide="loader-2" class="lucide-spin me-1"></i>Loading saved games...
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="analyzedGamesTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Matchup</th>
+                                <th>Opponent</th>
+                                <th>Color</th>
+                                <th>Opening</th>
+                                <th>Result</th>
+                                <th>Analysis Status</th>
+                                <th>Accuracy</th>
+                                <th>Blunders</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analyzedGamesTableBody">
+                            <!-- Populated dynamically via games.js -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="gamesTableEmptyState" class="text-center py-5 d-none text-muted">
+                    <i data-lucide="swords" class="lucide-2xl mb-2 text-secondary mx-auto d-block"></i>
+                    <p class="mb-0 small" id="gamesEmptyText">No saved games found matching your filters.</p>
+                </div>
+
+                <div id="savedGamesPagination" class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary-subtle d-none flex-wrap gap-2">
+                    <small class="text-muted" id="savedPaginationInfo"></small>
+                    <div class="btn-group btn-group-sm">
+                        <button id="btnPrevSavedPage" class="btn btn-outline-secondary">Previous</button>
+                        <button id="btnNextSavedPage" class="btn btn-outline-secondary">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Connecting / Changing Chess.com Username -->
+    <div class="modal fade" id="changeChesscomModal" tabindex="-1" aria-labelledby="changeChesscomModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content panel-card bg-body">
+                <div class="modal-header border-secondary-subtle">
+                    <h5 class="modal-title d-flex align-items-center" id="changeChesscomModalLabel">
+                        <i data-lucide="crown" class="text-success me-2"></i>Chess.com Integration
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Connect your public Chess.com username to automatically synchronize and import your played games for Stockfish accuracy and blunder analysis.
+                    </p>
+                    <div class="mb-3">
+                        <label for="modalChesscomInput" class="form-label small fw-semibold">Chess.com Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i data-lucide="at-sign" class="text-muted"></i></span>
+                            <input type="text" id="modalChesscomInput" class="form-control" placeholder="Enter Chess.com username" value="{{ current_user.chess_com_username or '' }}">
+                        </div>
+                        <div class="form-text small">Your username is public and used solely to fetch game archives.</div>
+                    </div>
+                    <div id="modalStatusAlert" class="alert d-none py-2 small mb-0"></div>
+                </div>
+                <div class="modal-footer border-secondary-subtle">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="btnSaveAndSyncModal" class="btn btn-success btn-sm d-inline-flex align-items-center">
+                        <i data-lucide="rotate-cw" class="me-1"></i>Save &amp; Sync Games
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/games.js') }}?v=20261203"></script>
+{% endblock %}

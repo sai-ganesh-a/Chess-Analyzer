@@ -47,14 +47,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 const result = await ChessAPI.aiPatternSummary(15);
                 const stats = result.stats;
                 const counts = stats.classification_counts || {};
-                const badgeColors = {
-                    Brilliant: "#26c2a3", "Great Move": "#5b9bd5", Best: "#8fce00",
-                    Excellent: "#a9d751", Good: "#c9d94a", "Book Move": "#b58863",
-                    Inaccuracy: "#f5c542", Mistake: "#f28c28", Blunder: "#e03c3c",
-                    Miss: "#e07c3c", "Forced Move": "#9e9e9e",
-                };
                 const badges = Object.entries(counts)
-                    .map(([label, count]) => `<span class="classification-badge me-1" style="background-color:${badgeColors[label] || "#9e9e9e"};">${escapeHtmlLocal(label)}: ${count}</span>`)
+                    .map(([label, count]) => {
+                        const color = window.classificationColor ? window.classificationColor(label) : "#9e9e9e";
+                        const meta = window.getClassificationMeta ? window.getClassificationMeta(label) : null;
+                        const display = meta ? meta.label : label;
+                        return `<span class="classification-badge me-1" style="background-color:${color};">${escapeHtmlLocal(display)}: ${count}</span>`;
+                    })
                     .join(" ");
                 const paragraphs = result.summary
                     .split(/\n{2,}/)

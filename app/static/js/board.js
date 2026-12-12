@@ -256,7 +256,7 @@ class ChessBoardUI {
         );
 
         const card = document.createElement("div");
-        card.className = "promotion-picker-card bg-dark border border-secondary rounded p-2 d-flex gap-2 shadow";
+        card.className = "promotion-picker-card bg-body border border-secondary-subtle rounded p-2 d-flex gap-2 shadow";
         const choices = pieceColor === "w"
             ? [["q", "♕", "Queen"], ["r", "♖", "Rook"], ["b", "♗", "Bishop"], ["n", "♘", "Knight"]]
             : [["q", "♛", "Queen"], ["r", "♜", "Rook"], ["b", "♝", "Bishop"], ["n", "♞", "Knight"]];
